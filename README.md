@@ -4,9 +4,9 @@ Make narrated 3D documentaries and Shorts from code. One sentence, one scene, on
 
 **▶ Watch the one-minute showreel** (turn the sound on):
 
-https://github.com/user-attachments/assets/7ccf3178-29e8-4423-bd9b-b80009ee6050
+https://github.com/user-attachments/assets/dd4ba575-0b14-4b5a-917d-898f76a610f9
 
-Scenes from the Yusuf film, all drawn by the code in this repository. The music is original too. The full film adds narration and a few stock clips. No player above? [Open the video file](docs/video/yusuf-showreel.mp4).
+Scenes from the Yusuf film, all drawn by the code in this repository. The music is original, and the English voice is the free offline one from [`tools/voice.py`](tools/voice.py). The full film has Turkish narration and a few stock clips. No player above? [Open the video file](docs/video/yusuf-showreel.mp4).
 
 This is the complete kitchen behind two finished films:
 
