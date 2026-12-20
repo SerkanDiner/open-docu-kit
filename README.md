@@ -2,6 +2,12 @@
 
 Make narrated 3D documentaries and Shorts from code. One sentence, one scene, one picture that proves it.
 
+**▶ Watch the one-minute showreel** (turn the sound on):
+
+https://github.com/user-attachments/assets/7ccf3178-29e8-4423-bd9b-b80009ee6050
+
+Scenes from the Yusuf film, all drawn by the code in this repository. The music is original too. The full film adds narration and a few stock clips. No player above? [Open the video file](docs/video/yusuf-showreel.mp4).
+
 This is the complete kitchen behind two finished films:
 
 | Film | Format | Code |
