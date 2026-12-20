@@ -30,6 +30,20 @@ npm run demo       # makes films/starter/out/film.mp4, 8 seconds with music and 
 
 The first render downloads a headless Chrome.
 
+## Browser-first Asset Studio (no API keys)
+
+```bash
+npm run assets
+```
+
+Open http://127.0.0.1:4178/ in Chrome. Search provider websites, save references, import rights-cleared files, find duplicates and attach assets to your films. Load the optional Chrome collector from `extensions/chrome-asset-collector` to prefill source details as you browse. No dependency installation is needed for the studio itself.
+
+- [Asset Studio guide](docs/ASSET-STUDIO.md)
+- [Optional REA coding-agent integration](integrations/rea/README.md)
+- Test the local asset workflows: `npm run test:assets`
+
+REA, the original Pexels API script and all external providers are optional. The renderer is unchanged.
+
 ## Make your own film
 
 ```bash

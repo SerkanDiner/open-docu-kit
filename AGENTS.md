@@ -13,3 +13,11 @@ Working order: sources → script → narration with word times → shot list (o
 - Note the source, maker and licence of every picture, clip and sound.
 - Do not commit stock clips, narration, model files or `.env`.
 - You cannot hear the result. Say so, and name the seconds the user should listen to.
+
+## Asset Studio and REA
+
+- Prefer the local browser-first workflow in `docs/ASSET-STUDIO.md`; provider APIs are optional.
+- Save reference URLs separately from production media. Verify permissions, creator and licence before approving an import; never bulk scrape or bypass provider restrictions.
+- Keep downloaded media and private investigation evidence out of Git. Use the catalogue to attach approved files and preserve credits.
+- REA is optional; see `integrations/rea/README.md`. Investigate only authorized targets and implement original scenes. Do not assume REA can download assets.
+- Run `npm run test:assets` after changes to the asset workflow.

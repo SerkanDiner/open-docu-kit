@@ -8,3 +8,8 @@ films/*/public/PLACEHOLDERS
 voices-*.bin
 .env
 .DS_Store
+
+# Local asset catalogue, private media and analysis evidence
+asset-library/
+rea-evidence/
+pexels-results.html

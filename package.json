@@ -5,7 +5,9 @@
   "license": "MIT",
   "type": "module",
   "private": true,
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "postinstall": "node scripts/setup.mjs",
     "doctor": "node scripts/doctor.mjs",
@@ -13,7 +15,9 @@
     "assemble": "node scripts/assemble.mjs",
     "pexels": "node scripts/pexels.mjs",
     "sheet": "node scripts/sheet.mjs",
-    "demo": "node scripts/demo-music.mjs && node scripts/render.mjs starter vid film main 0 8 && node scripts/assemble.mjs films/starter/edit.json"
+    "demo": "node scripts/demo-music.mjs && node scripts/render.mjs starter vid film main 0 8 && node scripts/assemble.mjs films/starter/edit.json",
+    "assets": "node scripts/assets/server.mjs",
+    "test:assets": "node --test tests/assets.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/eb-garamond": "5.3.1",
@@ -30,5 +34,9 @@
     "remotion": "4.0.550",
     "three": "0.187.0"
   },
-  "devDependencies": { "@types/react": "^19.3.4", "@types/three": "^0.187.0", "typescript": "^7.1.2" }
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.1.2"
+  }
 }

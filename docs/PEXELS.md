@@ -2,7 +2,11 @@
 
 Pexels clips are free to use, also commercially. You may not hand them on as they are, so **do not commit downloaded clips to a public repository**. `films/*/media/` is ignored by git for that reason. Read the [licence](https://www.pexels.com/license/) yourself before you publish.
 
-## With a key (quick)
+## Browser-first (recommended)
+
+Start [Asset Studio](ASSET-STUDIO.md) with `npm run assets` and open the Pexels search links. Pick individual licensed assets using normal browser download controls, then import and attach them. No provider API key required.
+
+## With a key (optional)
 
 1. Make a free account and get a key at [pexels.com/api](https://www.pexels.com/api/).
 2. Put it in `.env` as `PEXELS_API_KEY=...`

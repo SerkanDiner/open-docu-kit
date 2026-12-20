@@ -1,0 +1,1 @@
+{"manifest_version":3,"name":"Open Docu Kit Asset Collector","version":"1.0.0","description":"Send the current page to your local Asset Studio as a reference; no scraping.","permissions":["activeTab"],"action":{"default_popup":"popup.html"}}
