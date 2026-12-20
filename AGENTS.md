@@ -21,3 +21,10 @@ Working order: sources → script → narration with word times → shot list (o
 - Keep downloaded media and private investigation evidence out of Git. Use the catalogue to attach approved files and preserve credits.
 - REA is optional; see `integrations/rea/README.md`. Investigate only authorized targets and implement original scenes. Do not assume REA can download assets.
 - Run `npm run test:assets` after changes to the asset workflow.
+
+## Production Studio v1.2
+
+- Prefer the deterministic local Music Studio score for original audio; audit licences of any third-party SoundFonts or models.
+- Use `npm run blender -- engine preview` before a full example render. Keep generated Blender files, narration and media out of Git.
+- Use MLT export for basic visual cuts; retain `edit.json` for the authoritative audio/effects/subtitle mix.
+- Read `docs/PRODUCTION-STUDIO.md`. Optional CLI tools must be explicitly installed and reviewed. Run `npm test` before committing changes.

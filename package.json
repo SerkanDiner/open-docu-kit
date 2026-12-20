@@ -1,6 +1,6 @@
 {
   "name": "open-docu-kit",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Make narrated 3D documentaries and Shorts from code: Three.js, Remotion, GSAP, MapLibre, FFmpeg",
   "license": "MIT",
   "type": "module",
@@ -17,7 +17,14 @@
     "sheet": "node scripts/sheet.mjs",
     "demo": "node scripts/demo-music.mjs && node scripts/render.mjs starter vid film main 0 8 && node scripts/assemble.mjs films/starter/edit.json",
     "assets": "node scripts/assets/server.mjs",
-    "test:assets": "node --test tests/assets.test.mjs"
+    "test:assets": "node --test tests/assets.test.mjs",
+    "music": "node scripts/music/cli.mjs",
+    "music:studio": "node scripts/music/server.mjs",
+    "editor": "node scripts/editor/mlt.mjs",
+    "blender": "node scripts/blender/run.mjs",
+    "tools": "node scripts/integrations/tools.mjs",
+    "test": "node --test tests/assets.test.mjs tests/production.test.mjs",
+    "test:production": "node --test tests/production.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/eb-garamond": "5.3.1",

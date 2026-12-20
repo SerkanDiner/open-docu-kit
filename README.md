@@ -44,6 +44,26 @@ Open http://127.0.0.1:4178/ in Chrome. Search provider websites, save references
 
 REA, the original Pexels API script and all external providers are optional. The renderer is unchanged.
 
+## Production Studio v1.2 (local-first)
+
+New optional production workflows — no external API keys:
+
+```bash
+npm test
+npm run music:studio
+npm run tools -- doctor
+npm run blender -- engine model
+```
+
+The music studio opens at http://127.0.0.1:4179/. Export synthesized WAV/MIDI and editable score JSON. The Blender command creates an animated cutaway model if Blender is installed.
+
+- [Production Studio guide: music, Blender, MLT timeline, examples and optional tools](docs/PRODUCTION-STUDIO.md)
+- [CLI-Anything integration guide](integrations/cli-anything/README.md)
+- Engineering example: `examples/engineering/`
+- Education example: `examples/education/`
+
+Original rendering commands are unchanged; optional tools are installed independently.
+
 ## Make your own film
 
 ```bash

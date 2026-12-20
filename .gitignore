@@ -13,3 +13,8 @@ voices-*.bin
 asset-library/
 rea-evidence/
 pexels-results.html
+
+# Locally generated productions and Python caches
+production-out/
+__pycache__/
+*.blend1
