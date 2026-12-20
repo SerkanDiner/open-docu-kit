@@ -1,0 +1,7 @@
+numpy>=1.26
+scipy>=1.11
+scikit-image>=0.22
+opencv-python-headless>=4.8
+soundfile>=0.12
+# optional, for free offline English narration (tools/voice.py):
+# kokoro-onnx>=0.4

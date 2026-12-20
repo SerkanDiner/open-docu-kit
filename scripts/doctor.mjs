@@ -1,0 +1,7 @@
+import {execFileSync as run} from 'child_process';import fs from 'fs';import os from 'os';import {ROOT} from './env.mjs';
+const ok=(b,t,h)=>console.log((b?'  ok  ':' MISS ')+t+(b||!h?'':'\n        '+h));const has=(c,a)=>{try{return run(c,a,{stdio:['ignore','pipe','pipe']}).toString().split('\n')[0]}catch{return ''}};
+console.log('Needed');const n=+process.versions.node.split('.')[0];ok(n>=20,'Node.js '+process.versions.node,'Install Node 20 or newer: https://nodejs.org');
+const ff=has('ffmpeg',['-version']);ok(ff,'FFmpeg '+ff.split(' ')[2],'macOS: brew install ffmpeg | Windows: winget install ffmpeg | Linux: apt install ffmpeg');ok(has('ffprobe',['-version']),'ffprobe');
+ok(fs.existsSync(ROOT+'/node_modules/remotion'),'npm packages','Run: npm install');ok(os.totalmem()>7e9,(os.totalmem()/1e9).toFixed(0)+' GB memory, '+os.cpus().length+' CPU cores','8 GB or more is comfortable');
+console.log('Optional');const py=has('python3',['--version'])||has('python',['--version']);ok(py,py||'Python 3.10+','Only for tools/*.py (sculpting meshes, textures, offline voice)');ok(process.env.PEXELS_API_KEY,'PEXELS_API_KEY in .env','Free key: https://www.pexels.com/api/');
+for(const f of fs.readdirSync(ROOT+'/films')){const p=`${ROOT}/films/${f}/public/PLACEHOLDERS`;if(fs.existsSync(p))console.log(`  note films/${f} uses placeholders for: ${fs.readFileSync(p,'utf8').trim().split('\n').join(', ')}`)}

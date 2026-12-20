@@ -1,0 +1,20 @@
+[
+ {
+  "file": "karnak.jpg",
+  "w": 1508,
+  "h": 775,
+  "kind": "photo",
+  "photo": "Pexels photo 34533510",
+  "licence": "Pexels licence",
+  "note": "Egyptian temple columns: https://www.pexels.com/photo/34533510/"
+ },
+ {
+  "file": "karnakd.png",
+  "w": 1508,
+  "h": 775,
+  "kind": "depth",
+  "photo": "",
+  "licence": "",
+  "note": "Depth map drawn by hand in Python: lighter = nearer"
+ }
+]

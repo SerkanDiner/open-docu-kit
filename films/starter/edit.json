@@ -1,0 +1,9 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "clips": [{ "file": "out/main.mp4", "seconds": 8 }],
+  "music": { "file": "media/demo-music.wav", "volume": 0.8 },
+  "subtitles": "script.srt",
+  "output": "out/film.mp4"
+}

@@ -1,0 +1,10 @@
+node_modules/
+films/*/out/
+films/*/stills/
+films/*/media/
+films/*/public/maplibre-gl-*.mjs
+films/*/public/PLACEHOLDERS
+*.onnx
+voices-*.bin
+.env
+.DS_Store

@@ -1,0 +1,173 @@
+[
+ {
+  "file": "badge.jpg",
+  "w": 3720,
+  "h": 1550,
+  "kind": "photo",
+  "photo": "Marcin Wichary",
+  "licence": "CC BY 2.0",
+  "note": "Apple badge close-up"
+ },
+ {
+  "file": "board.jpg",
+  "w": 2742,
+  "h": 1602,
+  "kind": "photo",
+  "photo": "Blakespot",
+  "licence": "CC0",
+  "note": "Apple I board, Smithsonian collection"
+ },
+ {
+  "file": "garage.png",
+  "w": 2684,
+  "h": 1790,
+  "kind": "cutout",
+  "photo": "Mathieu Thouvenin",
+  "licence": "CC BY-SA 2.0",
+  "note": "The Jobs family home, sky and garage door cut out"
+ },
+ {
+  "file": "door.jpg",
+  "w": 612,
+  "h": 310,
+  "kind": "photo",
+  "photo": "Mathieu Thouvenin",
+  "licence": "CC BY-SA 2.0",
+  "note": "Garage door from the same photo"
+ },
+ {
+  "file": "sky.jpg",
+  "w": 1342,
+  "h": 895,
+  "kind": "photo",
+  "photo": "Mathieu Thouvenin",
+  "licence": "CC BY-SA 2.0",
+  "note": "Sky rebuilt from the same photo"
+ },
+ {
+  "file": "a2.png",
+  "w": 1342,
+  "h": 1790,
+  "kind": "cutout",
+  "photo": "Rama and Musée Bolo",
+  "licence": "CC BY-SA 2.0 FR",
+  "note": "Apple II, cut out"
+ },
+ {
+  "file": "a2d.png",
+  "w": 1342,
+  "h": 1790,
+  "kind": "depth",
+  "photo": "",
+  "licence": "",
+  "note": "Depth map drawn by hand in Python: lighter = nearer"
+ },
+ {
+  "file": "mac.png",
+  "w": 1554,
+  "h": 1438,
+  "kind": "cutout",
+  "photo": "Sailko",
+  "licence": "CC BY 3.0",
+  "note": "Macintosh, cut out"
+ },
+ {
+  "file": "macd.png",
+  "w": 1554,
+  "h": 1438,
+  "kind": "depth",
+  "photo": "",
+  "licence": "",
+  "note": "Depth map drawn by hand in Python: lighter = nearer"
+ },
+ {
+  "file": "next.png",
+  "w": 1541,
+  "h": 1548,
+  "kind": "cutout",
+  "photo": "All About Apple Museum",
+  "licence": "CC BY-SA 3.0",
+  "note": "NeXT, cut out"
+ },
+ {
+  "file": "nextd.png",
+  "w": 1541,
+  "h": 1548,
+  "kind": "depth",
+  "photo": "",
+  "licence": "",
+  "note": "Depth map drawn by hand in Python: lighter = nearer"
+ },
+ {
+  "file": "imac.png",
+  "w": 1554,
+  "h": 1438,
+  "kind": "cutout",
+  "photo": "Rama, edited by David Fuchs",
+  "licence": "CC BY-SA 4.0",
+  "note": "iMac, cut out"
+ },
+ {
+  "file": "imacd.png",
+  "w": 1554,
+  "h": 1438,
+  "kind": "depth",
+  "photo": "",
+  "licence": "",
+  "note": "Depth map drawn by hand in Python: lighter = nearer"
+ },
+ {
+  "file": "ipod.png",
+  "w": 2596,
+  "h": 1850,
+  "kind": "cutout",
+  "photo": "Blake Patterson",
+  "licence": "CC BY 2.0",
+  "note": "iPod, cut out"
+ },
+ {
+  "file": "ipodd.png",
+  "w": 2596,
+  "h": 1850,
+  "kind": "depth",
+  "photo": "",
+  "licence": "",
+  "note": "Depth map drawn by hand in Python: lighter = nearer"
+ },
+ {
+  "file": "iphone.jpg",
+  "w": 1258,
+  "h": 1906,
+  "kind": "photo",
+  "photo": "Andrew, Flickr",
+  "licence": "CC BY-SA 2.0",
+  "note": "iPhone"
+ },
+ {
+  "file": "iphoned.png",
+  "w": 1260,
+  "h": 1906,
+  "kind": "depth",
+  "photo": "",
+  "licence": "",
+  "note": "Depth map drawn by hand in Python: lighter = nearer"
+ },
+ {
+  "file": "park.jpg",
+  "w": 1392,
+  "h": 1726,
+  "kind": "photo",
+  "photo": "Nils Huenerfuerst",
+  "licence": "CC0",
+  "note": "Apple Park"
+ },
+ {
+  "file": "parkd.png",
+  "w": 1392,
+  "h": 1726,
+  "kind": "depth",
+  "photo": "",
+  "licence": "",
+  "note": "Depth map drawn by hand in Python: lighter = nearer"
+ }
+]

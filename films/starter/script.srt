@@ -1,0 +1,7 @@
+1
+00:00:00,500 --> 00:00:03,900
+Every film starts with one true sentence.
+
+2
+00:00:04,400 --> 00:00:07,700
+Then a hundred small decisions build the rest.
