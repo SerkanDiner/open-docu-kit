@@ -1,0 +1,7 @@
+# pnpm settings for this single-package repository (no workspace packages yet; see
+# docs/architecture/MONOREPO_MIGRATION.md). pnpm 11+ reads settings only from this file.
+
+# Dependency install scripts run only when listed here with true. esbuild's postinstall only
+# swaps in a faster binary launcher; Remotion uses esbuild's JavaScript API, which works without it.
+allowBuilds:
+  esbuild: false

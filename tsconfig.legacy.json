@@ -2,8 +2,8 @@
   // The two showcase films: original production code, written dense and fast (see README).
   // Checked with strict mode off so the check can be required without rewriting the scenes.
   // Known gap: strict null checks and noImplicitAny are not enforced here. New code belongs in
-  // shared/ or a copy of films/starter, which tsconfig.json checks strictly.
-  "extends": "./tsconfig.json",
+  // shared/ or a copy of films/starter, which tsconfig.films.json checks strictly.
+  "extends": "./tsconfig.films.json",
   "compilerOptions": {
     "strict": false,
     "verbatimModuleSyntax": false
