@@ -131,6 +131,9 @@ const focus: FocusPlan = {pull: {from: {point: [3.97, 0.62, 2.8]}, to: {point: l
 <DepthOfField lens={lens} focus={focus} />
 ```
 
+`<DepthOfField>` is the scene's final pass with depth of field only. To grade the same picture, use
+`<FinalPass depthOfField={{lens, focus}} grade={…}>` instead ([looks.md](looks.md)): a scene has one final pass.
+
 Focus is one target or a pull between two, like a camera move:
 - **Targets:** `{distance}` in scene units, or `{point}`, which is measured along the line of sight (the plane of
   focus is flat, as with a real lens).

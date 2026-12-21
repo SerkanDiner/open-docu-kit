@@ -7,7 +7,26 @@ import * as THREE from 'three';
 import type {CameraMove} from '../../../shared/camera/camera.ts';
 import {fovFromFocalLength} from '../../../shared/camera/camera.ts';
 import {ShotCamera} from '../../../shared/camera/Camera.tsx';
-import {Caption, Fade, Label, Stage, Tag} from './lib.tsx';
+import {rig} from '../../../shared/looks/lighting.ts';
+import {Lighting} from '../../../shared/looks/Lighting.tsx';
+import {type Material, material} from '../../../shared/looks/materials.ts';
+import {FinalPass} from '../../../shared/post/FinalPass.tsx';
+import {Caption, Fade, Label, Stage, Tag, usePlain} from './lib.tsx';
+
+// The look (shared/looks): an even, neutral light for explanation, real metals, a restrained grade.
+const LOOK = {
+  // The plain shot's key, from the upper left and in front, now on the scientific rig.
+  rig: rig('scientific', {key: {elevation: 38, azimuth: -31}, environmentIntensity: 0.35}),
+  driver: material('brass'),
+  driven: material('steel'),
+  shaft: material('iron'),
+  housing: material('painted-metal', {color: '#353a40', roughness: 0.7}),
+  grade: {toneMapping: 'neutral', exposure: 0, contrast: 1.06, saturation: 0.95, vignette: 0.3, grain: 0.012},
+  backdrop: [
+    {at: 0, color: '#1d2228'},
+    {at: 1, color: '#0e1013'},
+  ],
+} as const;
 
 const MODULE = 0.25; // tooth size: pitch radius = module × teeth / 2
 const DRIVER = {teeth: 12, x: -2.25};
@@ -46,22 +65,45 @@ function gearGeometry(teeth: number): THREE.ExtrudeGeometry {
   return g;
 }
 
-const Gear: React.FC<{teeth: number; x: number; angle: number; color: string}> = ({teeth, x, angle, color}) => {
+/** `look`: the materials of the graded shot; without it, the plain shot's. */
+const Gear: React.FC<{teeth: number; x: number; angle: number; color: string; look?: {gear: Material; shaft: Material}}> = ({teeth, x, angle, color, look}) => {
   const g = useMemo(() => gearGeometry(teeth), [teeth]);
   return (
     <group position={[x, 0, 0]}>
       <mesh geometry={g} rotation={[0, 0, angle]} castShadow receiveShadow>
-        <meshStandardMaterial color={color} metalness={0.35} roughness={0.42} />
+        {look ? <meshStandardMaterial {...look.gear} /> : <meshStandardMaterial color={color} metalness={0.35} roughness={0.42} />}
       </mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -0.35]} castShadow>
         <cylinderGeometry args={[0.3, 0.3, 1.6, 32]} />
-        <meshStandardMaterial color="#5d636b" metalness={0.4} roughness={0.35} />
+        {look ? <meshStandardMaterial {...look.shaft} /> : <meshStandardMaterial color="#5d636b" metalness={0.4} roughness={0.35} />}
       </mesh>
     </group>
   );
 };
 
+/** The lights of the plain shot, as they were before looks. */
+const PlainLights: React.FC = () => (
+  <>
+    <hemisphereLight args={['#dfe6ee', '#2a2622', 0.9]} />
+    <directionalLight
+      position={[-6, 9, 10]}
+      intensity={2.2}
+      color="#fff4e6"
+      castShadow
+      shadow-mapSize={[2048, 2048]}
+      shadow-bias={-0.0004}
+      shadow-normalBias={0.02}
+      shadow-camera-left={-9}
+      shadow-camera-right={9}
+      shadow-camera-top={9}
+      shadow-camera-bottom={-9}
+    />
+    <directionalLight position={[8, 4, -6]} intensity={1.1} color="#bcd0ff" />
+  </>
+);
+
 export const GearsShot: React.FC<{durationFrames: number}> = ({durationFrames}) => {
+  const plain = usePlain();
   const f = useCurrentFrame();
   const {fps, width, height} = useVideoConfig();
   // One turn of the driver every 4 s; the driven gear turns the other way at half the speed. Its half-tooth offset
@@ -74,27 +116,21 @@ export const GearsShot: React.FC<{durationFrames: number}> = ({durationFrames}) 
     <AbsoluteFill>
       <Stage background="#15181c" shadows>
         <ShotCamera move={move} />
-        <hemisphereLight args={['#dfe6ee', '#2a2622', 0.9]} />
-        <directionalLight
-          position={[-6, 9, 10]}
-          intensity={2.2}
-          color="#fff4e6"
-          castShadow
-          shadow-mapSize={[2048, 2048]}
-          shadow-bias={-0.0004}
-          shadow-normalBias={0.02}
-          shadow-camera-left={-9}
-          shadow-camera-right={9}
-          shadow-camera-top={9}
-          shadow-camera-bottom={-9}
+        {plain ? null : <FinalPass grade={LOOK.grade} backdrop={[...LOOK.backdrop]} />}
+        {plain ? null : <Lighting rig={LOOK.rig} target={[0.6, -1, 0]} shadowExtent={9} />}
+        {plain ? <PlainLights /> : null}
+        <Gear teeth={DRIVER.teeth} x={DRIVER.x} angle={a} color="#c8742f" look={plain ? undefined : {gear: LOOK.driver, shaft: LOOK.shaft}} />
+        <Gear
+          teeth={DRIVEN.teeth}
+          x={DRIVEN.x}
+          angle={-a / 2 + Math.PI / DRIVEN.teeth}
+          color="#9aa3ab"
+          look={plain ? undefined : {gear: LOOK.driven, shaft: LOOK.shaft}}
         />
-        <directionalLight position={[8, 4, -6]} intensity={1.1} color="#bcd0ff" />
-        <Gear teeth={DRIVER.teeth} x={DRIVER.x} angle={a} color="#c8742f" />
-        <Gear teeth={DRIVEN.teeth} x={DRIVEN.x} angle={-a / 2 + Math.PI / DRIVEN.teeth} color="#9aa3ab" />
         {/* The housing wall the shafts come out of, wider than the frame so it reads as a wall, not a board. */}
         <mesh position={[0.6, -1, -1.2]} receiveShadow>
           <boxGeometry args={[40, 26, 0.3]} />
-          <meshStandardMaterial color="#30353b" roughness={0.85} />
+          {plain ? <meshStandardMaterial color="#30353b" roughness={0.85} /> : <meshStandardMaterial {...LOOK.housing} />}
         </mesh>
       </Stage>
       <Label move={move} at={[DRIVER.x, 2.0, 0.3]}>

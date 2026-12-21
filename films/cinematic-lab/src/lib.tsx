@@ -1,13 +1,27 @@
 // Small pieces shared by the lab's shots: the 3D stage, fonts, captions and labels that follow a point of the scene.
 import '@fontsource-variable/eb-garamond/index.css';
 import '@fontsource-variable/inter/index.css';
+import type {ThreeElements} from '@react-three/fiber';
 import {ThreeCanvas} from '@remotion/three';
 import type React from 'react';
+import {createContext, useContext} from 'react';
 import {AbsoluteFill, useCurrentFrame, useVideoConfig} from 'remotion';
 import * as THREE from 'three';
 import {type CameraMove, evaluateMove, projectToScreen, type Vec3} from '../../../shared/camera/camera.ts';
 import {waitForFonts} from '../../../shared/remotion.ts';
 import {clamp} from '../../../shared/timing.ts';
+
+/**
+ * Whether the shots are drawn plain, as before looks existed (the "film-plain" composition), or with their lighting
+ * rig, materials and grade (shared/looks). Read it outside the ThreeCanvas: React context does not cross into it.
+ */
+export const PlainLook = createContext(false);
+export const usePlain = () => useContext(PlainLook);
+
+/** A surface: the plain shot's material as it was, or the look's (shared/looks/materials.ts) with any extra settings. */
+export function surface(plain: boolean, before: ThreeElements['meshStandardMaterial'], after: ThreeElements['meshStandardMaterial']): React.ReactElement {
+  return plain ? <meshStandardMaterial {...before} /> : <meshStandardMaterial {...after} />;
+}
 
 export const SERIF = "'EB Garamond Variable',serif";
 export const SANS = "'Inter Variable',sans-serif";
