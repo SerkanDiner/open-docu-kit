@@ -9,17 +9,17 @@ Pexels clips are free to use, also commercially. You may not hand them on as the
 3. Search. The results open as a page you can look through; move the mouse over a clip to play it.
 
 ```bash
-npm run pexels -- "camel caravan desert"
-npm run pexels -- "old book pages" --portrait
-npm run pexels -- "temple columns" --photos
+pnpm pexels "camel caravan desert"
+pnpm pexels "old book pages" --portrait
+pnpm pexels "temple columns" --photos
 ```
 
 4. Open `pexels-results.html` in your browser and choose.
 5. Download by number. The credit is written to `media/credits.json` once the clip is complete.
 
 ```bash
-npm run pexels -- get 1234567 my-film
-npm run pexels -- "desert wind" --avoid films/my-film/media/credits.json   # hides clips you already use
+pnpm pexels get 1234567 my-film
+pnpm pexels "desert wind" --avoid films/my-film/media/credits.json   # hides clips you already use
 ```
 
 The standard limit is 200 requests per hour and 20,000 per month.

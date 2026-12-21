@@ -1,21 +1,30 @@
 {
-  // Strict type check for the shared helpers and the starter film (npm run typecheck).
-  // The showcase films are checked separately and less strictly: tsconfig.legacy.json.
+  // The Node.js code: src/, scripts/, tests/ and the Vitest config (part of pnpm typecheck).
+  // The film code that Remotion bundles for the browser has its own configs: tsconfig.films.json and
+  // tsconfig.legacy.json.
+  //
+  // Node.js runs the .ts files directly by stripping the types (Node 22.18+), so there is no build step.
+  // erasableSyntaxOnly keeps out the TypeScript features that need one (enums, namespaces, parameter properties).
   "compilerOptions": {
-    "target": "ES2022",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "jsx": "react-jsx",
-    "strict": true,
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "allowJs": true,
+    "checkJs": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "resolveJsonModule": true,
-    "skipLibCheck": true,
-    "isolatedModules": true,
+    "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
-    "types": []
+    "skipLibCheck": true,
+    "types": ["node"]
   },
-  "include": ["shared/**/*.ts", "films/starter/src/**/*.ts", "films/starter/src/**/*.tsx"]
+  "include": ["src/**/*.ts", "scripts/**/*.mjs", "tests/**/*.ts", "vitest.config.ts"]
 }

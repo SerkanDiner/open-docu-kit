@@ -2,7 +2,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {cancelRender, continueRender, delayRender, useCurrentFrame, useVideoConfig} from 'remotion';
 import {createLoadCache, loadFonts, once, reason} from './loading.ts';
-import {seekable, type Build, type Seekable, type Values} from './timeline.ts';
+import {type Build, type Seekable, seekable, type Values} from './timeline.ts';
 
 /**
  * GSAP describes the movement, Remotion's frame number is the only clock.
@@ -14,6 +14,7 @@ export function useGsap<T extends Values>(init: T, build: Build<T>): T {
   const {fps} = useVideoConfig();
   const ref = useRef<Seekable<T> | null>(null);
   if (!ref.current) ref.current = seekable(init, build);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: built once per mount on purpose (see above)
   useEffect(() => {
     if (!ref.current) ref.current = seekable(init, build);
     return () => {
@@ -35,6 +36,7 @@ const cache = createLoadCache();
 export function useLoaded<T>(key: string, load: () => Promise<T>, timeoutInMilliseconds = 110000): T | null {
   const [v, setV] = useState<T | null>(null);
   const [h] = useState(() => delayRender(key, {timeoutInMilliseconds}));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: one load per mount; the handle and key belong to that mount
   useEffect(() => {
     let live = true;
     const release = once(() => continueRender(h));

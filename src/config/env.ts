@@ -1,0 +1,66 @@
+// Settings from the environment and .env, read in one place. Variables already set in the environment win over .env.
+// Other modules receive these values as arguments; only this module and the CLI read process.env.
+import fs from 'node:fs';
+
+/** OpenGL back ends that Remotion 4 accepts for `GL`. */
+export const GL_VALUES = ['swangle', 'angle', 'egl', 'swiftshader', 'vulkan', 'angle-egl'] as const;
+export type Gl = (typeof GL_VALUES)[number];
+
+export type Env = Record<string, string | undefined>;
+
+export type RenderSettings = {chromePath: string | undefined; gl: Gl; concurrency: number | null; errors: string[]};
+
+/** Everything the commands take from the environment. */
+export type Config = {
+  render: RenderSettings;
+  /** STRICT_ASSETS=1: placeholder photos are refused, as with --strict-assets. */
+  strictAssets: boolean;
+  /** The Pexels key. Never printed. */
+  pexelsKey: string | undefined;
+};
+
+/** Parses .env text: `NAME=value` lines, `#` comments, optional matching quotes around the value. */
+export function parseDotEnv(text: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+    if (!m) continue;
+    const [, name = '', raw = ''] = m;
+    const q = raw.match(/^(['"])(.*)\1$/);
+    out[name] = q ? (q[2] ?? '') : raw.replace(/\s+#.*$/, '');
+  }
+  return out;
+}
+
+/** Copies values from a .env file into `env` where `env` has no value yet. Empty values are skipped. */
+export function loadDotEnv(file: string, env: Env): void {
+  if (!fs.existsSync(file)) return;
+  for (const [k, v] of Object.entries(parseDotEnv(fs.readFileSync(file, 'utf8')))) if (v && !env[k]) env[k] = v;
+}
+
+const isGl = (v: string): v is Gl => (GL_VALUES as readonly string[]).includes(v);
+
+/** Checks the render settings. Never includes PEXELS_API_KEY or any other secret in messages. */
+export function renderSettings(env: Env): RenderSettings {
+  const errors: string[] = [];
+  const chromePath = env.CHROME_PATH || undefined;
+  if (chromePath && !fs.existsSync(chromePath))
+    errors.push(`CHROME_PATH points to ${chromePath}, which does not exist. Fix it or leave it empty to let Remotion download a browser.`);
+  const glText = env.GL || 'swangle';
+  let gl: Gl = 'swangle';
+  if (isGl(glText)) gl = glText;
+  else errors.push(`GL=${glText} is not known. Use one of: ${GL_VALUES.join(', ')}.`);
+  let concurrency: number | null = null;
+  if (env.CONCURRENCY) {
+    const n = Number(env.CONCURRENCY);
+    if (!/^\d+$/.test(env.CONCURRENCY.trim()) || !Number.isInteger(n) || n < 1)
+      errors.push(`CONCURRENCY=${env.CONCURRENCY} must be a whole number of 1 or more.`);
+    else concurrency = n;
+  }
+  return {chromePath, gl, concurrency, errors};
+}
+
+/** Reads every setting the commands use. */
+export function readConfig(env: Env): Config {
+  return {render: renderSettings(env), strictAssets: env.STRICT_ASSETS === '1', pexelsKey: env.PEXELS_API_KEY || undefined};
+}

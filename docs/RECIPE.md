@@ -68,7 +68,7 @@ Traps we fell into:
 ## 5. Look before you render
 
 ```bash
-npm run render -- my-film still film 1 3.5 8
+pnpm render my-film still film 1 3.5 8
 ```
 
 Check stills at full size, then render in pieces, so one mistake costs one piece. Expect around one second per Full HD frame on two CPU cores.

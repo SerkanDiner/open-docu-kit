@@ -1,6 +1,6 @@
 # The edit file
 
-`npm run assemble -- films/my-film/edit.json` joins everything with FFmpeg. File names are relative to the edit file. Only `clips` is required.
+`pnpm assemble films/my-film/edit.json` joins everything with FFmpeg. File names are relative to the edit file. Only `clips` is required.
 
 ```json
 {
@@ -27,7 +27,7 @@
 
 ## What is checked before FFmpeg starts
 
-Every problem is listed at once, with the field it belongs to. The rules live in `scripts/lib/edit.mjs`.
+Every problem is listed at once, with the field it belongs to. The rules live in `src/ffmpeg/edit.ts`.
 
 | Field | Rule | Default |
 |---|---|---|
