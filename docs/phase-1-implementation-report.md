@@ -142,4 +142,19 @@ After the implementation, a separate agent reviewed the diff without my conclusi
 
 ## Verdict
 
-**Pending the first CI run**; see the CI section below.
+**Fully verified for the plan's mandatory checks on macOS and Linux.** Every mandatory test ran and passed: unit, FFmpeg integration with and without libass, Python, render smoke with the full `npm run demo`, and baseline regressions. The CI section records the Node 22 test fix. Not verified: Windows, the `cancelRender` path for a failed load in a real render, FFmpeg 7.x. These are listed above as risks, not as blocked mandatory checks.
+
+## CI
+
+First run on the pull request (run 50704455762, GitHub Actions, Ubuntu 24.04):
+
+| Job | Result |
+|---|---|
+| Lint, types, format, unit tests (Node 24) | passed |
+| Lint, types, format, unit tests (Node 22) | **failed**: 78 passed, 2 cancelled |
+| FFmpeg integration tests and doctor (Ubuntu FFmpeg with libass, `REQUIRE_FFMPEG=1 REQUIRE_LIBASS=1`) | passed, doctor exit 0 |
+| Python voice tool | passed |
+| Real render smoke test (`REQUIRE_LIBASS=1`, subtitles included) | passed |
+| Dependency audit (report only) | passed |
+
+The Node 22 failure was in a test, not the code. The test for a stalled JSON body used a mocked stream, and nothing kept Node's event loop alive while it waited: `AbortSignal.timeout` does not hold the process open, a real socket does. Node 22 ended the test early, and the next test was cancelled with it. This was reproduced locally with Node 22.21.1. The test now holds an interval that stands in for the open connection. All 80 unit tests pass on Node 22.21.1 and 26.13.0. The rerun is on the pull request's checks.

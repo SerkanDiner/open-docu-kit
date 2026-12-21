@@ -196,7 +196,11 @@ test('the pexels command checks its arguments before asking for the key', () => 
   assert.match(r.stderr, /Put PEXELS_API_KEY in \.env first/);
 });
 
-test('a JSON answer whose body stalls is a timeout (retried), not "not JSON"', async () => {
+test('a JSON answer whose body stalls is a timeout (retried), not "not JSON"', async (t) => {
+  // A real stalled connection keeps Node's event loop alive with its socket; AbortSignal.timeout does not.
+  // This interval stands in for that socket, or Node 22 ends the test before the timeout fires.
+  const connection = setInterval(() => {}, 1000);
+  t.after(() => clearInterval(connection));
   let n = 0;
   const stalled = mockFetch({
     'https://api.pexels.com/': (init) => {
