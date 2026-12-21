@@ -1,0 +1,15 @@
+{
+  "assets": [
+    {
+      "id": "amphora",
+      "revision": 1,
+      "kind": "model",
+      "file": "models/amphora-r1.glb",
+      "sha256": "44f06ae0b58cd923992399fb0dc0ca9c30321153df5e8ae2a314e2ca9847e2ec",
+      "bytes": 197684,
+      "variants": ["clean", "weathered"],
+      "licence": {"status": "own", "author": "open-docu-kit (made by src/assets/models.ts)"},
+      "generator": "amphora"
+    }
+  ]
+}

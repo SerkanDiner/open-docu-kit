@@ -3,7 +3,8 @@
 Where the repository stands against [the roadmap](documentary-cinematic-roadmap.md), item by item. The roadmap was
 written from a few files of `main`. This page checks it against the code, as its section 2.1 asks. Audited on
 21 December 2026 at `main` 8a52504. Slice 09 (camera) was merged as 37bc088, slice 10 (optics) as 37a2333, the GPU
-default for every command as 45586ab; slice 11 (looks) is on the branch `roadmap-11-looks`.
+default for every command as 45586ab, slice 11 (looks) as 8fc1497; slice 12 (assets) is on the branch
+`roadmap-12-assets`.
 
 Status words: **done** (implemented and tested), **partial** (part of it, or in another form; the row says which),
 **pending** (not started), **superseded** (a different decision was taken; the row says where).
@@ -63,15 +64,19 @@ The roadmap describes a scene engine for `pnpm render`. Phase 2 built it as **pr
 | L5 lenses named by use | partial | `LENSES` (five perspective lenses); the orthographic explanation view is pending |
 | LOOK1 owner of each colour transform | **done in slice 11** | [looks.md](looks.md#who-owns-each-colour-transform-look1), read from the installed three.js, R3F and Remotion |
 | LOOK2 lighting rigs | **done in slice 11** | `shared/looks/lighting.ts`, `Lighting.tsx`: six rigs by situation, colour temperatures, overrides; no HDRI file (none licensed or needed yet) |
-| LOOK3 materials | partial | `shared/looks/materials.ts`: checked metal/non-metal presets. Texture loading waits for the asset registry (slice 12) |
+| LOOK3 materials | partial | `shared/looks/materials.ts`: checked metal/non-metal presets. The registry (slice 12) accepts and checks textures; a texture loader for films comes with the first film that uses one |
 | LOOK4 grade | **done in slice 11** | `shared/post/FinalPass.tsx`: one fixed order, grain seeded by frame and pixel, HTML never graded; no bloom or LUT (not needed yet) |
 | LOOK5 before/after, cost | **done in slice 11** | science, history and nature beats against `film-plain` ([report](phase-3c-looks-report.md)) |
-| A1–A5 asset registry and continuity | pending | project films already hash asset bytes; there is no registry of models |
+| A1 asset manifest and validation | **done in slice 12** | `films/NAME/assets.json`, `shared/assets/manifest.ts`: exact id + revision, unsafe paths, duplicates, hash and size, variants, licence status, all tested ([assets.md](assets.md)) |
+| A2 loading, readiness, safe copies | **done in slice 12** | `shared/assets/useModel.ts`: SHA-256 checked in the browser, one copy per use with its own materials; skinned meshes cloned with their skeletons (not exercised: no skinned asset yet) |
+| A3 JSON registry, native TSX, procedural models | partial | TSX by explicit id + revision; models the kit makes itself (`generator`). JSON scenes are 2D, so there is no 3D JSON scene to wire yet; their cache already hashes asset bytes |
+| A4 strict final checks | **done in slice 12** | `--strict-assets` refuses missing, changed, linked-out or uncleared assets before the browser starts; never downloads |
+| A5 continuity in two shots, attribution | **done in slice 12** | the lab's `continuity` composition: one amphora, two variants, poses, lenses and lights; `out/ATTRIBUTION.md` with every video piece ([report](phase-3d-assets-report.md)) |
 | STYLE1–STYLE5 the 24 styles | pending | the skill is installed (`.claude/skills/threejs-cinematic-studio/`); no capability index yet |
 | DIR1–DIR5 director workflow, shot plan | partial | the skill and AGENTS.md give the workflow; no shot-plan file or validation |
 | BENCH1–BENCH5 documentary benchmark | partial | the lab covers technology, history and nature beats for the camera only; science and documentary/map beats are not built |
 
 ## Next slice
 
-**12: asset registry and continuity (A1–5).** A local manifest of models with ids, revisions, hashes and licence
-status; loading and safe cloning; strict final checks; the same model in two shots; an attribution manifest.
+**13: style capability index (STYLE1–5)**, the next in the roadmap's order. Pending from earlier slices: L4 (only with a
+measured need), the orthographic view (L5), tier B camera moves (CAM3) and the JSON camera adapter (CAM2).

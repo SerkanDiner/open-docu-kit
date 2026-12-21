@@ -48,7 +48,7 @@ Read [**the recipe**](docs/RECIPE.md) before you start. It holds what we learned
 
 Every command checks its input before it starts the heavy work, and says what is wrong. Renders and the assembled film are written to a temporary file first and replace the old file only when they are complete and checked, so a failed run never destroys a good file. A copy of the starter makes its own demo music with `node scripts/demo-music.mjs my-film`.
 
-For a final export of a film that uses photos, add `--strict-assets` (or set `STRICT_ASSETS=1`): the render then refuses to run while placeholder photos are still in place. Previews keep working with placeholders.
+For a final export, add `--strict-assets` (or set `STRICT_ASSETS=1`): the render then refuses to run while placeholder photos are still in place, or while a registered model or texture ([docs/assets.md](docs/assets.md)) is missing, changed or not cleared to use. Previews keep working with placeholders.
 
 ## Documentation
 
