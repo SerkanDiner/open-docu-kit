@@ -126,4 +126,21 @@ item 7).
 
 ## Commits and CI
 
-Filled in after the push.
+Branch `phase-2-engine`, on top of Phase 2 (`dc0a129`):
+
+| Commit | |
+|---|---|
+| `7c54bc7` | fix(files): never reap a lock another process has just created |
+| `eb115cc` | feat(engine): add cross-platform GPU-first rendering and CPU fallback |
+| `89bf68f` | feat(cli): add environment diagnostics and executable overrides |
+| `ec77df2` | ci: introduce efficient tiered platform validation |
+| `fe9ae26` | docs: document platform support and phase 3 roadmap |
+
+`eb115cc` and `89bf68f` were each checked on their own (Biome, types, tests) in a separate worktree.
+
+CI on GitHub for `fe9ae26`: **Tier 1 passed** (run 50809291062): Biome, types, unit tests (14 files), the doctor,
+integration tests 55 passed and 1 skipped (the "subtitles without libass" test, which only runs where FFmpeg lacks
+libass; Ubuntu's FFmpeg 6.1.1 has it), Python 11 tests. Tiers 2–4 have not run: Tier 2 starts after a merge to
+`main`; Tiers 3 and 4 run by hand once their workflows are on `main`. GitHub notes that `actions/checkout@v4`,
+`setup-node@v4` and `setup-python@v5` target the deprecated Node 20 runtime; they still run, and updating them is
+separate work.
