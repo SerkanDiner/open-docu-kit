@@ -20,15 +20,16 @@ Every frame above is drawn by code: [Three.js](https://threejs.org) scenes, time
 
 ## Try it in five minutes
 
-You need [Node.js 20+](https://nodejs.org) and FFmpeg with subtitle support (libass). No account, no API key, no graphics card.
+You need [Node.js](https://nodejs.org) 22.18 or newer (an LTS release: 22, 24 or 26; `.nvmrc` names the one we use), [pnpm](https://pnpm.io/installation) and FFmpeg with subtitle support (libass). No account, no API key, no graphics card.
 
 ```bash
-npm ci             # installs the exact versions in package-lock.json
-npm run doctor     # says what is missing, if anything; exits with an error if something needed is missing
-npm run demo       # makes films/starter/out/film.mp4, 8 seconds with music and subtitles
+npm install -g pnpm@12      # once, if you have no pnpm; the exact version is pinned in package.json
+pnpm install                # the exact versions in pnpm-lock.yaml; also prepares the films
+pnpm run doctor             # says what is missing, if anything; exits with an error if something needed is missing
+pnpm demo                   # makes films/starter/out/film.mp4, 8 seconds with music and subtitles
 ```
 
-The first render downloads a headless Chrome. On macOS, Homebrew's `ffmpeg` has no subtitle support; `brew install ffmpeg-full` has it (`npm run doctor` tells you).
+`pnpm doctor` (without `run`) is pnpm's own check of pnpm itself; the kit's check is `pnpm run doctor`. The first render downloads a headless Chrome. On macOS, Homebrew's `ffmpeg` has no subtitle support; `brew install ffmpeg-full` has it (`pnpm run doctor` tells you).
 
 ## Make your own film
 
@@ -38,10 +39,10 @@ cp -r films/starter films/my-film
 
 1. Write the script, one sentence per line.
 2. In `src/scenes.tsx`, write one scene per sentence. In `src/index.tsx`, put them on the clock.
-3. Look at single frames before you render anything: `npm run render -- my-film still film 2 6.5`
-4. Render the film: `npm run render -- my-film vid film main 0 8`
-5. Add voice, music, stock clips and subtitles in `edit.json`: `npm run assemble -- films/my-film/edit.json`
-6. Check it sentence by sentence: `npm run sheet -- films/my-film/out/film.mp4 2`
+3. Look at single frames before you render anything: `pnpm render my-film still film 2 6.5`
+4. Render the film: `pnpm render my-film vid film main 0 8`
+5. Add voice, music, stock clips and subtitles in `edit.json`: `pnpm assemble films/my-film/edit.json`
+6. Check it sentence by sentence: `pnpm sheet films/my-film/out/film.mp4 2`
 
 Read [**the recipe**](docs/RECIPE.md) before you start. It holds what we learned, including the mistakes.
 
@@ -57,7 +58,8 @@ For a final export of a film that uses photos, add `--strict-assets` (or set `ST
 - [The edit file](docs/EDIT-FILE.md): all options of `edit.json`
 - [Türkçe kısa rehber](docs/TURKCE.md)
 - [Credits and licences](CREDITS.md)
-- [Contributing](CONTRIBUTING.md): tests, checks and how the scripts are built
+- [Contributing](CONTRIBUTING.md): tests, checks and development commands
+- [Architecture](docs/architecture/ARCHITECTURE.md): the modules in `src/`, how a command runs, and the decisions behind them
 
 Working with an AI coding agent? [`AGENTS.md`](AGENTS.md) tells it how to work in this repository.
 
@@ -67,9 +69,9 @@ Working with an AI coding agent? [`AGENTS.md`](AGENTS.md) tells it how to work i
 films/starter     small, commented example: start here
 films/yusuf       about 60 scenes: well, caravan, palace, prison, maps, dreams
 films/apple-50    vertical film with photo depth scenes, timeline, word subtitles, NumPy score
-scripts/          render, assemble, contact sheet, Pexels search, doctor
-scripts/lib/      the checked, tested parts those commands share
-shared/           helpers all films use: the GSAP clock, loading, timing
+scripts/          the commands: render, assemble, contact sheet, Pexels search, doctor (thin entry points)
+src/              what the commands do, in TypeScript modules: renderer, ffmpeg, assets, config, …
+shared/           helpers all films use in the browser: the GSAP clock, loading, timing
 tests/            unit, FFmpeg integration, Python and render smoke tests
 tools/sculpt.py   people, camels and cows as meshes, from mathematics
 tools/textures.py stone, cracked earth and sand

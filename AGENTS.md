@@ -7,7 +7,7 @@ Working order: sources → script → narration with word times → shot list (o
 - Show the user the script and shot list before you build.
 - State the cost and wait for a yes before any paid step.
 - Never publish, schedule or upload without a yes for that exact version.
-- Look at stills yourself (`npm run render -- FILM still COMP SECONDS…`) before a long render.
+- Look at stills yourself (`pnpm render FILM still COMP SECONDS…`) before a long render.
 - Frames must be repeatable: no `Math.random()`, no clock, no `useFrame`.
 - Full renders take about a second per frame on two cores. Run them in the background, in pieces.
 - Note the source, maker and licence of every picture, clip and sound.
@@ -15,4 +15,12 @@ Working order: sources → script → narration with word times → shot list (o
 - You cannot hear the result. Say so, and name the seconds the user should listen to.
 - For a final export, render with `--strict-assets` so placeholder photos are refused.
 
-When you change the scripts or `shared/`, run `npm run check` (lint, types, format, unit tests) and, with FFmpeg installed, `npm run test:integration`. See `CONTRIBUTING.md`. Do not weaken a check or a test to make it pass.
+## Changing the tooling (`src/`, `scripts/`, `shared/`, `tests/`)
+
+- Use pnpm (the version pinned in `package.json`), never npm or yarn: `pnpm install`, never a new `package-lock.json`. The kit's doctor is `pnpm run doctor`; `pnpm doctor` is pnpm's own.
+- Keep the module boundaries in `docs/architecture/ARCHITECTURE.md`: `core` imports nothing, Remotion stays in `src/renderer`, only `src/config` and `src/cli` read `process.env`, nothing imports `src/cli`. `tests/unit/architecture.test.ts` enforces this; extend its table when a module is really added, do not loosen it to make a change fit.
+- No empty modules, placeholder interfaces or frameworks for features that do not exist yet. No new runtime dependency without a reason written in the pull request.
+- Refactor in small steps behind tests; keep the command names, arguments, messages' meaning and output files the same.
+- Do not edit the showcase films for tooling changes. If a change to `shared/` is unavoidable, check that their stills do not change.
+- Run `pnpm check` (Biome, types, unit tests) and, with FFmpeg installed, `pnpm test:integration`; for rendering changes also `pnpm test:smoke`. See `CONTRIBUTING.md`. Do not weaken a check or a test to make it pass.
+- Performance claims need measurements made before and after under the same conditions (`docs/architecture/IMPLEMENTATION_REPORT.md` shows how). Do not change quality, frame rate, resolution or concurrency to get a better number.
