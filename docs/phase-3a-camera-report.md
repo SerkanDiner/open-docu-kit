@@ -36,8 +36,18 @@ and the starter render as before. No dependency was added.
 | Check | Result |
 |---|---|
 | `tests/unit/camera.test.ts` (new, 7 tests) | pass: lens math against the published 39.6° / 27.0° angles of a 50 mm lens and round trips; every move's start, end and holds; easing; paths; the same pose for 120 frames in order, shuffled and reversed; refusals with reasons; projection equal to `THREE.Vector3.project` (with roll, 16:9 and 9:16, to 1e-9) |
-| Biome, types (the lab is in the strict film check), unit, integration, Python, smoke | see the pull request for this run's numbers |
+| Biome (105 files), types (the lab is in the strict film check), unit, integration, Python | pass: 219 unit tests, 54 integration (2 skipped, as on `main`), Python OK |
+| `pnpm test:smoke` (`ODK_MEMORY_BUDGET=2G`, M1, 8 GB) | first run: one check failed, second run: all pass (see below) |
 | Seeking: frames 7.3 s (mid-crane) and 12 s (mid-track) rendered after different frames, in three orders | byte-identical JPEGs each time |
+
+**Smoke outlier, not fixed here.** On the first smoke run, the check that a JSON project's units equal the whole
+film failed on one frame of `films/declarative-demo`. Frame 179 scored 54.1 dB, with 25.3 % of samples faintly
+different, against the limits of 55 dB and 20 %. The same check passed on the next run, at 62.25 dB at worst, which
+matches the 62.2 dB measured in Phase 2. That film imports nothing from this branch.
+
+So it is a rare difference between two CPU renders, larger than the 61.47 dB that Phase 2 measured over six pairs.
+The tolerance was not changed. If it happens again, measure more repeated whole renders before deciding whether the
+limit or the renderer is wrong.
 
 Two failures on the first run were fixed in the code, not in the tests:
 - **Tilt check:** the sampled check let a tilt pass over the top between two sample frames. Tilts now get the exact
