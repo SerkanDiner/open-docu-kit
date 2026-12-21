@@ -32,7 +32,9 @@ const PACKAGES: Record<string, string[]> = {renderer: ['@remotion/bundler', '@re
  * the film bundle (drawing it), so it must stay free of React and Remotion.
  */
 const CONTRACT = 'shared/scenes/contract.ts';
-const OUTSIDE: Record<string, string[]> = {project: [CONTRACT], renderer: [CONTRACT]};
+/** The rules of assets.json, shared the same way: Node checks the files, the film bundle resolves and loads them. */
+const ASSET_MANIFEST = 'shared/assets/manifest.ts';
+const OUTSIDE: Record<string, string[]> = {project: [CONTRACT], renderer: [CONTRACT], assets: [ASSET_MANIFEST]};
 
 const SRC = path.join(ROOT, 'src');
 const files = (dir: string): string[] =>

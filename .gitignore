@@ -18,3 +18,5 @@ pexels-results.html
 .*.partial.*
 # Python
 __pycache__/
+# models made by pnpm run setup (assets.json "generator") or supplied by the author: never committed
+films/*/public/models/

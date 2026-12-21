@@ -2,16 +2,20 @@
 // pnpm render FILM png   COMP 3              → transparent PNG (titles, timelines)
 // pnpm render FILM vid   COMP NAME 0 8 …     → films/FILM/out/NAME.mp4 (seconds from, to)
 // pnpm render FILM list                      → the compositions of that film
-// Add --strict-assets (or STRICT_ASSETS=1) for a final export: placeholder photos are then refused.
+// Add --strict-assets (or STRICT_ASSETS=1) for a final export: placeholder photos are then refused, and so are
+// registered assets (assets.json) that are missing, not the pinned file, or not cleared to use.
+// A video piece of a film with assets.json also writes films/FILM/out/ATTRIBUTION.md (never published).
 // Frames are drawn on the GPU when WebGL really runs on one, otherwise on the CPU, like pnpm project
 // (ODK_ACCELERATION=auto|gpu|cpu; GL in .env picks a back end and is used as given).
 // Arguments are checked before the browser starts.
 import path from 'node:path';
 import {requireOriginals} from '../../assets/photos.ts';
+import {attribution, readAssetManifest, requireAssetsReady} from '../../assets/registry.ts';
 import {ENV_NAMES, resolveEngine} from '../../config/engine.ts';
 import {type Gl, readConfig} from '../../config/env.ts';
 import {ROOT, resolveFilm} from '../../config/paths.ts';
 import {ToolError} from '../../core/errors.ts';
+import {writeFileSafely} from '../../files/output.ts';
 import {chooseGl, looksLikeGpuFailure, renderStage} from '../../pipeline/acceleration.ts';
 import {probeFilmScriptGl, renderFilm} from '../../renderer/render.ts';
 import {parseRenderRequest, USAGE} from '../../renderer/request.ts';
@@ -28,7 +32,12 @@ export async function main(argv: string[]): Promise<void> {
   const req = parseRenderRequest(mode, id, rest);
   const config = readConfig(process.env);
   if (config.render.errors.length) throw new ToolError(config.render.errors.join('\n'), {hint: 'Check .env (see .env.example) or run pnpm run doctor.'});
-  if (req.mode !== 'list' && (flags.has('strict-assets') || config.strictAssets)) requireOriginals(dir);
+  if (req.mode !== 'list' && (flags.has('strict-assets') || config.strictAssets)) {
+    requireOriginals(dir);
+    await requireAssetsReady(dir);
+  }
+  // Read before drawing: a broken assets.json stops here, with its problems, instead of in the browser.
+  const assets = req.mode === 'list' ? null : readAssetManifest(dir);
 
   const events = {
     file: (out: string, ms: number) => console.log(path.relative(process.cwd(), out), req.mode === 'vid' ? `${(ms / 1000).toFixed(0)} s` : `${ms} ms`),
@@ -52,6 +61,11 @@ export async function main(argv: string[]): Promise<void> {
     }
   }
   for (const c of compositions) console.log(c.id, `${c.width}x${c.height}`, `${c.seconds} s`);
+  if (req.mode === 'vid' && assets && assets.assets.length > 0) {
+    const out = path.join(dir, 'out', 'ATTRIBUTION.md');
+    writeFileSafely(out, attribution(assets));
+    console.log(path.relative(process.cwd(), out));
+  }
 }
 
 /** GPU first, as in pnpm project: the acceleration mode from ODK_RENDER_ACCELERATION or ODK_ACCELERATION (default auto). */

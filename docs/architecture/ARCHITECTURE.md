@@ -23,12 +23,13 @@ src/
   resources/        how many frames to render at once from CPUs and memory; measuring a render's memory
   renderer/         Remotion: bundling, browser, compositions, stills, video pieces, project units; frame math; browsers.ts: which browser (Remotion's, system, Playwright, a path) and its version
   ffmpeg/           ffprobe, FFmpeg capabilities, the edit file, the assembly graph, assembling, joining units, contact sheets; encoders.ts: H.264 encoders, their options and the test encode that decides whether one works
-  assets/           photos and placeholders, setup after install (MapLibre worker), demo music, downloads, Pexels
+  assets/           photos and placeholders, the asset registry (assets.json: checks, made models, attribution), setup after install (MapLibre worker), demo music, downloads, Pexels
   files/            writing results safely: temporary file → check → rename; durable writes; locks; cleanup on exit and Ctrl+C; removing read-only files
   process/          running programs; every way they can fail becomes a message; tools.ts: FFmpeg/ffprobe overrides and checking an executable (format, CPU type); children.ts: stopping a browser that never started
   config/           the repository root, film folders, settings from the environment and .env; engine.ts: the render engine's settings with their precedence and source
   core/             ToolError, validation of untrusted values, canonical JSON and hashes; imports nothing
-shared/             browser-side helpers every film uses: the GSAP clock, loading, timing; camera/ (moves, lenses)
+shared/             browser-side helpers every film uses: the GSAP clock, loading, timing; camera/ (moves, lenses);
+                    assets/ (the asset manifest's rules, pure; loading registered models)
   scenes/           the scene contract (pure, used by Node and the browser) and the built-in scene components
 films/              the films (starter, the two showcase films, and declarative-demo: a film declared in JSON)
 tools/              Python tools (meshes, textures, offline voice), independent of the Node code
@@ -51,7 +52,7 @@ cli ──► doctor ──► renderer ──► ffmpeg ──► files ──�
 | `process` | `run`/`runSync`: spawn errors, signals, statuses, captured output | core |
 | `files` | staged output, durable small files, owned temporary files, lock files, exit code after Ctrl+C, holding the first Ctrl+C for long work | core, process |
 | `ffmpeg` | probing, capabilities, edit file, filter graph (pure), preflight checks, assembly, contact sheet | core, config, process, files |
-| `assets` | `photos.json`, placeholder PNGs, setup after install, demo music, bounded HTTP, Pexels | core, config, process, files |
+| `assets` | `photos.json`, placeholder PNGs, `assets.json` checks and made models, setup after install, demo music, bounded HTTP, Pexels | core, config, process, files, and `shared/assets/manifest.ts` |
 | `renderer` | everything Remotion: `@remotion/bundler` and `@remotion/renderer` are imported only here | + ffmpeg, assets |
 | `doctor` | the list of checks and the exit code; no printing | core, config, process, ffmpeg, assets |
 | `project` | project manifest checks, timeline compiler, render planner and cache keys (pure); loading a project and hashing its assets and code | core, config, and `shared/scenes/contract.ts` |
@@ -67,7 +68,7 @@ Rules, enforced by `tests/unit/architecture.test.ts` on every test run:
 - No import cycles between files.
 - Only `config` and `cli` read `process.env`. Other modules receive settings as arguments.
 - Packages: only `renderer` imports one (Remotion). Everything else uses Node's built-in modules only.
-- Outside `src/`, only `project` and `renderer` import one file: `shared/scenes/contract.ts`, which itself imports nothing (no React, no Remotion), so Node can check a project without a browser.
+- Outside `src/`, only two files may be imported, both pure (no React, no Remotion, no three.js), so Node can check what the browser will draw without a browser: `shared/scenes/contract.ts` (by `project` and `renderer`) and `shared/assets/manifest.ts` (by `assets`).
 - `scripts/*.mjs` only start a command.
 
 Modules never call `process.exit` and never print (except the signal handler in `files`, which must exit after cleaning up). They return values or throw a `ToolError`.

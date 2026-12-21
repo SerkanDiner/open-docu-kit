@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {listFilms} from '../config/paths.ts';
 import {messageOf} from '../core/errors.ts';
 import {reconcilePlaceholders} from './photos.ts';
+import {generateAssets} from './registry.ts';
 
 /** The files a film's map needs next to it in public/ (maplibregl.setWorkerUrl loads them at render time). */
 export const MAPLIBRE_FILES = ['maplibre-gl-worker.mjs', 'maplibre-gl-shared.mjs'];
@@ -47,10 +48,11 @@ export function staleMaplibreFiles(filmDir: string, dist: string): string[] {
   return MAPLIBRE_FILES.filter((n) => !sameFile(path.join(dist, n), path.join(filmDir, 'public', n)));
 }
 
-export type FilmSetup = {film: string; created: string[]; placeholders: string[]; originals: string[]};
+/** `models`: files of assets.json that the kit made (generated models). */
+export type FilmSetup = {film: string; created: string[]; placeholders: string[]; originals: string[]; models: string[]};
 export type SetupResult = {films: FilmSetup[]; problems: string[]};
 
-/** Copies the MapLibre worker files into every film and writes placeholders for missing photos. */
+/** Copies the MapLibre worker files into every film, writes placeholders for missing photos and makes missing generated models. */
 export function setupFilms(root: string, {dist = maplibreDist()}: {dist?: string | null} = {}): SetupResult {
   const problems: string[] = [];
   const films: FilmSetup[] = [];
@@ -64,7 +66,9 @@ export function setupFilms(root: string, {dist = maplibreDist()}: {dist?: string
     try {
       fs.mkdirSync(pub, {recursive: true});
       if (dist && !missingWorker.length) for (const n of staleMaplibreFiles(dir, dist)) fs.copyFileSync(path.join(dist, n), path.join(pub, n));
-      films.push({film, ...reconcilePlaceholders(dir)});
+      const made = generateAssets(dir);
+      for (const p of made.problems) problems.push(`[${film}] ${p}`);
+      films.push({film, ...reconcilePlaceholders(dir), models: made.created});
     } catch (e) {
       problems.push(`[${film}] setup problem: ${messageOf(e)}`);
     }
