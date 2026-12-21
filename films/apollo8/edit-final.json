@@ -1,0 +1,27 @@
+{"width": 1080, "height": 1920, "fps": 30, "clips": [
+  {"file": "out/s01-farside.mp4", "seconds": 3.2}, 
+  {"file": "out/s02-crew.mp4", "seconds": 4.8}, 
+  {"file": "out/s03-fox.mp4", "seconds": 2.8}, 
+  {"file": "out/s04-liftoff.mp4", "seconds": 6.9}, 
+  {"file": "out/s05-leaving.mp4", "seconds": 4.9}, 
+  {"file": "out/s06-loi.mp4", "seconds": 5.6}, 
+  {"file": "out/s07-earthrise.mp4", "seconds": 6.8}, 
+  {"file": "out/s08-orbit.mp4", "seconds": 3.5}, 
+  {"file": "out/s09-earthset.mp4", "seconds": 5.5}, 
+  {"file": "out/s10-engine.mp4", "seconds": 6.0}, 
+  {"file": "out/s11-houston.mp4", "seconds": 3.6}, 
+  {"file": "out/s12-tei.mp4", "seconds": 5.6}, 
+  {"file": "out/s13-voice.mp4", "seconds": 3.1}, 
+  {"file": "out/s14-santa.mp4", "seconds": 3.6}, 
+  {"file": "out/s15-splash.mp4", "seconds": 3.9}, 
+  {"file": "out/s16-earth.mp4", "seconds": 7.6}, 
+  {"file": "out/s17-title.mp4", "seconds": 4.6}, 
+  {"file": "out/s18-fox.mp4", "seconds": 6.0}],
+ "voice": 
+  {"file": "media/voice.wav", "at": 0, "volume": 1},
+ "music": 
+  {"file": "media/music.wav", "from": 0, "volume": 0.6},
+ "effects": [
+  {"file": "media/head.wav", "at": 0, "volume": 0.6}, 
+  {"file": "media/fx.wav", "at": 0, "volume": 1}],
+ "output": "out/apollo8-voice-nosubs.mp4"}
