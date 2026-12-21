@@ -3,8 +3,8 @@
 Where the repository stands against [the roadmap](documentary-cinematic-roadmap.md), item by item. The roadmap was
 written from a few files of `main`. This page checks it against the code, as its section 2.1 asks. Audited on
 21 December 2026 at `main` 8a52504. Slice 09 (camera) was merged as 37bc088, slice 10 (optics) as 37a2333, the GPU
-default for every command as 45586ab, slice 11 (looks) as 8fc1497; slice 12 (assets) is on the branch
-`roadmap-12-assets`.
+default for every command as 45586ab, slice 11 (looks) as 8fc1497, slice 12 (assets) as 395ee3d; slice 13 (styles) is
+on the branch `roadmap-13-styles`. From slice 13 on, pull requests are rebased and squash-merged (AGENTS.md).
 
 Status words: **done** (implemented and tested), **partial** (part of it, or in another form; the row says which),
 **pending** (not started), **superseded** (a different decision was taken; the row says where).
@@ -61,7 +61,7 @@ The roadmap describes a scene engine for `pnpm render`. Phase 2 built it as **pr
 | L2 focus distance and focus pulls | **done in slice 10** | `shared/camera/optics.ts`, `tests/unit/optics.test.ts` |
 | L3 depth of field | **done in slice 10** | `shared/camera/DepthOfField.tsx`: thin-lens blur, off by default, cost measured ([report](phase-3b-optics-report.md)) |
 | L4 motion blur, distortion, bokeh shapes | pending | the roadmap asks for a measured need first; none yet |
-| L5 lenses named by use | partial | `LENSES` (five perspective lenses); the orthographic explanation view is pending |
+| L5 lenses named by use | **done in slice 13** | `LENSES` (five perspective lenses) and orthographic views (a pose's `viewHeight`, [camera.md](camera.md)), used by the lab's valley |
 | LOOK1 owner of each colour transform | **done in slice 11** | [looks.md](looks.md#who-owns-each-colour-transform-look1), read from the installed three.js, R3F and Remotion |
 | LOOK2 lighting rigs | **done in slice 11** | `shared/looks/lighting.ts`, `Lighting.tsx`: six rigs by situation, colour temperatures, overrides; no HDRI file (none licensed or needed yet) |
 | LOOK3 materials | partial | `shared/looks/materials.ts`: checked metal/non-metal presets. The registry (slice 12) accepts and checks textures; a texture loader for films comes with the first film that uses one |
@@ -72,11 +72,18 @@ The roadmap describes a scene engine for `pnpm render`. Phase 2 built it as **pr
 | A3 JSON registry, native TSX, procedural models | partial | TSX by explicit id + revision; models the kit makes itself (`generator`). JSON scenes are 2D, so there is no 3D JSON scene to wire yet; their cache already hashes asset bytes |
 | A4 strict final checks | **done in slice 12** | `--strict-assets` refuses missing, changed, linked-out or uncleared assets before the browser starts; never downloads |
 | A5 continuity in two shots, attribution | **done in slice 12** | the lab's `continuity` composition: one amphora, two variants, poses, lenses and lights; `out/ATTRIBUTION.md` with every video piece ([report](phase-3d-assets-report.md)) |
-| STYLE1–STYLE5 the 24 styles | pending | the skill is installed (`.claude/skills/threejs-cinematic-studio/`); no capability index yet |
+| STYLE1 style and capability index | **done in slice 13** | [styles.md](styles.md): all 24 guides, what each is built from, what is missing, status and evidence; links to the skill, copies nothing |
+| STYLE2 shared controls only where reused | **done in slice 13** | orthographic views in `shared/camera` (three guides and L5 need them); subject geometry stays in the films |
+| STYLE3 proof scenes for the primary domains | **done in slice 13** | the lab's `styles`: a technical cutaway (torch), a science cutaway to scale (Earth), a geographic diorama (valley); with the earlier shots, all five domains ([report](phase-3e-styles-report.md)) |
+| STYLE4 small examples, honest coverage | partial | 6 guides demonstrated, 12 custom-scene, 5 partial (no texture loader for films, no bloom, no low-resolution drawing), 1 not yet verified (transmission) |
+| STYLE5 visual diversity | **done in slice 13** | compared by hand against the inspected previews, as the skill's `visual-diversity.md` asks; no similarity score, no history file |
 | DIR1–DIR5 director workflow, shot plan | partial | the skill and AGENTS.md give the workflow; no shot-plan file or validation |
 | BENCH1–BENCH5 documentary benchmark | partial | the lab covers technology, history and nature beats for the camera only; science and documentary/map beats are not built |
 
 ## Next slice
 
-**13: style capability index (STYLE1–5)**, the next in the roadmap's order. Pending from earlier slices: L4 (only with a
-measured need), the orthographic view (L5), tier B camera moves (CAM3) and the JSON camera adapter (CAM2).
+**14: director and shot plan (DIR)**, the next in the roadmap's order. Pending from earlier slices:
+- a texture loader for films (LOOK3; four style guides wait on it);
+- L4 (only with a measured need);
+- tier B camera moves (CAM3);
+- the JSON camera adapter (CAM2).

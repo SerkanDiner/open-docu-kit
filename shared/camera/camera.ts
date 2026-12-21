@@ -17,6 +17,9 @@ export type CameraPose = {
   /** Turns the camera around its line of sight, like THREE's camera.rotateZ: positive turns the camera anticlockwise
    *  as seen from behind it, so the picture appears turned clockwise. */
   rollDegrees?: number;
+  /** Set for an orthographic view (diagrams, isometric dioramas, plans): the picture is this many scene units tall at
+   *  any distance, and fovDegrees is not used. Draw it in a canvas with `orthographic` (ShotCamera checks). */
+  viewHeight?: number;
 };
 
 // ---------------------------------------------------------------------------------------------------- vectors
@@ -77,6 +80,7 @@ type Timing = {fromFrame?: number; toFrame: number; ease?: EaseName};
  * - crane: the camera rises (positive) or sinks while still looking at the target.
  * - arc: the camera circles the target around the up axis (anticlockwise seen from above is positive).
  * - zoom: only the field of view changes; the camera does not move (unlike a dolly, perspective stays the same).
+ *   Not for an orthographic pose: key a path with another viewHeight instead.
  * - path: the camera passes through key poses at given frames, eased between each pair.
  */
 export type CameraMove =
@@ -148,6 +152,7 @@ function evaluatePath(keys: readonly {frame: number; pose: CameraPose}[], ease: 
     up: a.pose.up,
     fovDegrees: lerp(a.pose.fovDegrees, b.pose.fovDegrees, t),
     rollDegrees: lerp(a.pose.rollDegrees ?? 0, b.pose.rollDegrees ?? 0, t),
+    ...(a.pose.viewHeight !== undefined && b.pose.viewHeight !== undefined ? {viewHeight: lerp(a.pose.viewHeight, b.pose.viewHeight, t)} : {}),
   };
 }
 
@@ -163,6 +168,8 @@ export function checkPose(pose: CameraPose, where = 'pose'): string[] {
   if (pose.up !== undefined && (!finite3(pose.up) || length(pose.up) < 1e-9)) problems.push(`${where}.up: must be three finite numbers, not all 0`);
   if (!Number.isFinite(pose.fovDegrees) || pose.fovDegrees < 1 || pose.fovDegrees > 170) problems.push(`${where}.fovDegrees: must be 1–170`);
   if (pose.rollDegrees !== undefined && !Number.isFinite(pose.rollDegrees)) problems.push(`${where}.rollDegrees: must be a finite number`);
+  if (pose.viewHeight !== undefined && !(Number.isFinite(pose.viewHeight) && pose.viewHeight > 0))
+    problems.push(`${where}.viewHeight: must be a number above 0 (scene units)`);
   if (problems.length > 0) return problems;
   const look = sub(pose.target, pose.position);
   if (length(look) < 1e-6) return [`${where}: position and target are the same point`];
@@ -193,6 +200,8 @@ export function checkMove(move: CameraMove): string[] {
       problems.push(...checkPose(k.pose, `keys[${i}].pose`));
       if (i > 0 && JSON.stringify(k.pose.up ?? UP) !== JSON.stringify(move.keys[0]?.pose.up ?? UP))
         problems.push(`keys[${i}].pose.up: all keys of a path must have the same up`);
+      if (i > 0 && (k.pose.viewHeight === undefined) !== (move.keys[0]?.pose.viewHeight === undefined))
+        problems.push(`keys[${i}].pose.viewHeight: a path cannot change between orthographic and perspective`);
     });
     from = (move.keys[0] as {frame: number}).frame;
     to = (move.keys[move.keys.length - 1] as {frame: number}).frame;
@@ -206,6 +215,8 @@ export function checkMove(move: CameraMove): string[] {
     const amount = 'degrees' in move ? move.degrees : 'distance' in move ? move.distance : 'height' in move ? move.height : move.toFovDegrees;
     if (!Number.isFinite(amount)) problems.push(`${move.kind}: its amount must be a finite number`);
     if (move.kind === 'zoom' && (move.toFovDegrees < 1 || move.toFovDegrees > 170)) problems.push('toFovDegrees: must be 1–170');
+    if (move.kind === 'zoom' && move.from.viewHeight !== undefined)
+      problems.push('zoom: an orthographic pose has no field of view to zoom; use a path with another viewHeight');
     if (move.kind === 'dolly' && problems.length === 0 && move.distance >= length(sub(move.from.target, move.from.position)))
       problems.push('dolly: the camera would reach or pass its target; dolly less or move the target');
   }
@@ -289,9 +300,10 @@ export function projectToScreen(pose: CameraPose, point: Vec3, aspect: number): 
   const u = sub(scale(up, Math.cos(roll)), scale(right, Math.sin(roll)));
   const d = sub(point, pose.position);
   const depth = dot(d, forward);
-  const h = Math.tan(radians(pose.fovDegrees) / 2);
-  const nx = dot(d, r) / (depth * h * aspect);
-  const ny = dot(d, u) / (depth * h);
+  // Half the picture's height at this point's depth: fixed for an orthographic view, growing with depth otherwise.
+  const half = pose.viewHeight !== undefined ? pose.viewHeight / 2 : depth * Math.tan(radians(pose.fovDegrees) / 2);
+  const nx = dot(d, r) / (half * aspect);
+  const ny = dot(d, u) / half;
   const x = (nx + 1) / 2;
   const y = (1 - ny) / 2;
   return {x, y, visible: depth > 0 && x >= 0 && x <= 1 && y >= 0 && y <= 1};
