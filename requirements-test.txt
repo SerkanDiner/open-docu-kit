@@ -1,0 +1,3 @@
+# What the Python tests need (tests/python). No Kokoro, no model weights.
+# numpy 2.4.4 is the version the tests were run with locally (Python 3.14); CI installs the newest 2.x.
+numpy>=1.26,<3

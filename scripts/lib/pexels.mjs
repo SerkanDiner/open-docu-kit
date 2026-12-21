@@ -1,0 +1,168 @@
+// Pexels search and download (docs/PEXELS.md). The key is only ever sent in the Authorization header.
+import fs from 'node:fs';
+import path from 'node:path';
+import {downloadFile, fetchJson, looksLikeMp4} from './download.mjs';
+import {writeFileSafely} from './output.mjs';
+import {isPlainObject, parseNumber, ToolError} from './validation.mjs';
+
+export const USAGE = `Usage:
+  npm run pexels -- "camel caravan desert"        search; writes pexels-results.html
+  npm run pexels -- get 9129751 FILM              download that clip to films/FILM/media/ and note the credit
+Options for search: --portrait  --photos  --page 2  --avoid films/FILM/media/credits.json`;
+
+/**
+ * @typedef {{cmd: 'get', id: string, film: string}
+ *   | {cmd: 'search', query: string, photos: boolean, portrait: boolean, page: number, avoid: string | null}} PexelsRequest
+ */
+
+/**
+ * @param {string[]} positional
+ * @param {Set<string>} flags
+ * @param {Map<string, string>} values
+ * @returns {PexelsRequest}
+ */
+export function parsePexelsRequest(positional, flags, values) {
+  if (positional[0] === 'get') {
+    const [, id, film, extra] = positional;
+    if (!id || !film || extra !== undefined) throw new ToolError(USAGE);
+    if (!/^\d{1,12}$/.test(id)) throw new ToolError(`The clip number must be digits only, like 9129751; got ${JSON.stringify(id)}.`);
+    if (flags.size || values.size) throw new ToolError('get takes no options.');
+    return {cmd: 'get', id, film};
+  }
+  const query = positional.join(' ').trim();
+  if (!query) throw new ToolError('What should I search for?\n' + USAGE);
+  const page = values.has('page') ? parseNumber(values.get('page'), '--page', {integer: true, min: 1, max: 1000}) : 1;
+  const avoid = values.get('avoid') ?? null;
+  return {cmd: 'search', query, photos: flags.has('photos'), portrait: flags.has('portrait'), page, avoid};
+}
+
+/** @param {number} status */
+export const pexelsStatus = (status) =>
+  status === 401 || status === 403
+    ? 'Check PEXELS_API_KEY in .env.'
+    : status === 404
+      ? 'Nothing with that number.'
+      : status === 429
+        ? 'Hourly limit reached, wait a little.'
+        : '';
+
+/**
+ * The MP4 file closest to 1080 pixels on its short side.
+ * @param {any} video
+ * @returns {{link: string, width: number, height: number} | null}
+ */
+export function bestMp4(video) {
+  const files = Array.isArray(video?.video_files) ? video.video_files : [];
+  const mp4 = files.filter(
+    (/** @type {any} */ f) =>
+      isPlainObject(f) &&
+      f.file_type === 'video/mp4' &&
+      typeof f.link === 'string' &&
+      /^https:\/\//.test(f.link) &&
+      Number.isFinite(f.width) &&
+      Number.isFinite(f.height),
+  );
+  mp4.sort((/** @type {any} */ a, /** @type {any} */ b) => Math.abs(Math.min(a.width, a.height) - 1080) - Math.abs(Math.min(b.width, b.height) - 1080));
+  return mp4[0] ?? null;
+}
+
+/**
+ * Downloads one clip and records its credit. The credit is written only after the clip is complete.
+ * @param {{id: string, mediaDir: string, key: string, fetch?: typeof globalThis.fetch, sleep?: (ms: number) => Promise<void>, maxBytes?: number}} o
+ * @returns {Promise<{file: string, width: number, height: number, video: any}>}
+ */
+export async function getClip({id, mediaDir, key, fetch: f = globalThis.fetch, sleep, maxBytes}) {
+  /** @type {any} */
+  const v = await fetchJson('https://api.pexels.com/videos/videos/' + encodeURIComponent(id), {
+    fetch: f,
+    sleep,
+    headers: {Authorization: key},
+    describeStatus: pexelsStatus,
+  });
+  if (typeof v !== 'object' || v === null || Array.isArray(v) || v.id === undefined) throw new ToolError(`Pexels sent no clip for ${id}.`);
+  const b = bestMp4(v);
+  if (!b) throw new ToolError(`Clip ${id} has no MP4 file to download.`);
+  fs.mkdirSync(mediaDir, {recursive: true});
+  const file = path.join(mediaDir, `pexels-${Number(v.id)}.mp4`);
+  await downloadFile(b.link, file, {fetch: f, maxBytes, check: (head) => (looksLikeMp4(head) ? null : 'it is not an MP4 file.')});
+  addCredit(path.join(mediaDir, 'credits.json'), {id: v.id, by: v.user?.name ?? '', url: v.url ?? '', seconds: v.duration});
+  return {file, width: b.width, height: b.height, video: v};
+}
+
+/**
+ * Adds a credit unless one with the same id is there. Writes through a temporary file.
+ * @param {string} file
+ * @param {{id: unknown, by: string, url: string, seconds: unknown}} credit
+ */
+export function addCredit(file, credit) {
+  /** @type {any[]} */
+  let list = [];
+  if (fs.existsSync(file)) {
+    try {
+      list = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch (e) {
+      throw new ToolError(
+        `${file} is not valid JSON, so the credit could not be added: ${/** @type {Error} */ (e).message}. The clip was downloaded; fix the file and note the credit by hand.`,
+      );
+    }
+    if (!Array.isArray(list)) throw new ToolError(`${file} must contain a list.`);
+  }
+  if (!list.some((x) => x?.id === credit.id)) list.push(credit);
+  writeFileSafely(file, JSON.stringify(list, null, 1));
+}
+
+/** @param {unknown} s */
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => /** @type {Record<string, string>} */ ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+
+/**
+ * The search results page.
+ * @param {string} query
+ * @param {any[]} items
+ * @param {boolean} photos
+ */
+export function resultsPage(query, items, photos) {
+  const card = (/** @type {any} */ v) => {
+    if (photos) return `<a href="${esc(v.url)}"><img src="${esc(v.src?.medium ?? '')}"></a>`;
+    const b = bestMp4(v);
+    return b
+      ? `<video src="${esc(b.link)}" poster="${esc(v.image ?? '')}" muted loop preload="none" onmouseenter="this.play()" onmouseleave="this.pause()"></video>`
+      : `<img src="${esc(v.image ?? '')}">`;
+  };
+  return `<!doctype html><meta charset="utf-8"><title>${esc(query)}</title><style>body{background:#111;color:#eee;font:14px system-ui;margin:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}video,img{width:100%;aspect-ratio:16/9;object-fit:cover;background:#222}a{color:#f6c86a}</style>${items
+    .map(
+      (v) =>
+        `<div>${card(v)}<br><b>${esc(v.id)}</b> ${photos ? '' : esc(v.duration) + ' s, '}<a href="${esc(v.url)}">${esc(photos ? v.photographer : v.user?.name)}</a></div>`,
+    )
+    .join('')}`;
+}
+
+/**
+ * Searches Pexels.
+ * @param {{query: string, photos: boolean, portrait: boolean, page: number, used: Set<unknown>, key: string, fetch?: typeof globalThis.fetch, sleep?: (ms: number) => Promise<void>}} o
+ * @returns {Promise<any[]>}
+ */
+export async function search({query, photos, portrait, page, used, key, fetch: f, sleep}) {
+  const url = `https://api.pexels.com/${photos ? 'v1' : 'videos'}/search?query=${encodeURIComponent(query)}&orientation=${portrait ? 'portrait' : 'landscape'}&per_page=30&page=${page}`;
+  const d = await fetchJson(url, {fetch: f, sleep, headers: {Authorization: key}, describeStatus: pexelsStatus});
+  const list = photos ? d?.photos : d?.videos;
+  if (!Array.isArray(list)) throw new ToolError('Pexels sent an answer without results.');
+  return list.filter((v) => isPlainObject(v) && !used.has(v.id));
+}
+
+/**
+ * The ids in a credits.json given with --avoid.
+ * @param {string | null} file
+ * @returns {Set<unknown>}
+ */
+export function avoidIds(file) {
+  if (!file) return new Set();
+  if (!fs.existsSync(file)) throw new ToolError(`--avoid: ${file} does not exist.`);
+  try {
+    const list = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!Array.isArray(list)) throw new Error('not a list');
+    return new Set(list.map((x) => x?.id));
+  } catch (e) {
+    throw new ToolError(`--avoid: ${file} is not a credits list: ${/** @type {Error} */ (e).message}`);
+  }
+}

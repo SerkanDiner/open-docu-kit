@@ -15,7 +15,7 @@ npm run pexels -- "temple columns" --photos
 ```
 
 4. Open `pexels-results.html` in your browser and choose.
-5. Download by number. The credit is written to `media/credits.json`.
+5. Download by number. The credit is written to `media/credits.json` once the clip is complete.
 
 ```bash
 npm run pexels -- get 1234567 my-film
@@ -23,6 +23,8 @@ npm run pexels -- "desert wind" --avoid films/my-film/media/credits.json   # hid
 ```
 
 The standard limit is 200 requests per hour and 20,000 per month.
+
+The download is streamed to a temporary file and checked (complete, an MP4, at most 2 GB; it gives up when nothing arrives for a minute, so a slow connection is fine) before it gets its name and its credit, so an interrupted download leaves nothing half-written behind. When Pexels answers "too many requests" or has a server error, the request is tried at most twice more; a wrong key (401) is reported at once. The key is sent only to the Pexels API, never to the video host, and never printed.
 
 ## By hand in the browser (no key)
 
