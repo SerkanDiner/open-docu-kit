@@ -49,25 +49,42 @@ function tryCreate(file: string, owner: LockOwner): boolean {
   }
 }
 
-/**
- * Removes a stale lock, guarded by a second lock so that two processes cannot both decide the same lock is
- * stale and then remove a fresh one another process has just taken.
- */
-/** Milliseconds since `file` was last changed; infinite when it is gone. */
-function ageOf(file: string): number {
+/** A lock file as seen at one moment: its owner (null while unreadable) and which file it was. */
+export type Seen = {owner: LockOwner | null; ino: number; mtimeMs: number};
+
+/** The lock file now, or null when there is none. */
+export function see(file: string): Seen | null {
   try {
-    return Date.now() - fs.statSync(file).mtimeMs;
+    const st = fs.statSync(file);
+    return {owner: readOwner(file), ino: st.ino, mtimeMs: st.mtimeMs};
   } catch {
-    return Number.POSITIVE_INFINITY;
+    return null;
   }
 }
 
-/** Removes `file` only if it still has the owner token `token` (null: still unreadable). */
-function removeIfToken(file: string, token: string | null): void {
-  if ((readOwner(file)?.token ?? null) === token) fs.rmSync(file, {force: true});
+/**
+ * Removes `file` only if it is still the file that was seen: the same owner token or, for a file that was
+ * unreadable, still unreadable with the same inode and change time. A lock that another process has just
+ * created (and may not have written yet) is a different file, and stays.
+ */
+function removeIfSame(file: string, seen: Seen): void {
+  const now = see(file);
+  if (!now) return;
+  const same = seen.owner ? now.owner?.token === seen.owner.token : now.owner === null && now.ino === seen.ino && now.mtimeMs === seen.mtimeMs;
+  if (same) fs.rmSync(file, {force: true});
 }
 
-function reapStale(file: string, stale: LockOwner | null, alive: (pid: number) => boolean): void {
+/** True when nobody holds the lock seen: its owner is provably gone, or it stayed unreadable past the grace. */
+function abandoned(seen: Seen, alive: (pid: number) => boolean): boolean {
+  if (seen.owner === null) return Date.now() - seen.mtimeMs >= UNREADABLE_GRACE_MS;
+  return lockHeld(seen.owner, alive) === null;
+}
+
+/**
+ * Removes a stale lock, guarded by a second lock so that two processes cannot both decide the same lock is
+ * stale and then remove a fresh one another process has just taken. Exported for tests.
+ */
+export function reapStale(file: string, stale: Seen, alive: (pid: number) => boolean): void {
   const reaper = `${file}.reap`;
   const me: LockOwner = {
     pid: process.pid,
@@ -79,15 +96,15 @@ function reapStale(file: string, stale: LockOwner | null, alive: (pid: number) =
   if (!tryCreate(reaper, me)) {
     // Another process is reaping, or crashed while reaping: its reap lock is checked like any lock,
     // including the grace for a file that is still being written.
-    const other = readOwner(reaper);
-    if (lockHeld(other, alive) === null && (other !== null || ageOf(reaper) >= UNREADABLE_GRACE_MS)) removeIfToken(reaper, other?.token ?? null);
+    const other = see(reaper);
+    if (other && abandoned(other, alive)) removeIfSame(reaper, other);
     return;
   }
   try {
-    const now = readOwner(file);
-    if ((now?.token ?? null) === (stale?.token ?? null)) fs.rmSync(file, {force: true});
+    removeIfSame(file, stale);
   } finally {
-    removeIfToken(reaper, me.token);
+    const mine = see(reaper);
+    if (mine?.owner?.token === me.token) fs.rmSync(reaper, {force: true});
   }
 }
 
@@ -113,11 +130,11 @@ export async function acquireLock(
         },
       };
     }
-    const current = readOwner(file);
+    const current = see(file);
+    if (!current) continue; // released just now: try again
     // An unreadable lock may be one another process has created but not yet written: wait for that.
-    let held = lockHeld(current, alive);
-    if (current === null && ageOf(file) < UNREADABLE_GRACE_MS) held = 'being created by another process';
-    if (held === null) {
+    const held = current.owner === null ? 'being created by another process' : lockHeld(current.owner, alive);
+    if (abandoned(current, alive)) {
       reapStale(file, current, alive);
       continue;
     }

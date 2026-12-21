@@ -14,7 +14,7 @@ import {parseBytes} from '../../src/cli/commands/project.ts';
 import {projectSettings} from '../../src/config/env.ts';
 import {ToolError} from '../../src/core/errors.ts';
 import {frameToSample, planJoin} from '../../src/ffmpeg/join.ts';
-import {acquireLock, type LockOwner, lockHeld, UNREADABLE_GRACE_MS} from '../../src/files/lock.ts';
+import {acquireLock, type LockOwner, lockHeld, readOwner, reapStale, see, UNREADABLE_GRACE_MS} from '../../src/files/lock.ts';
 import {resolveAssets} from '../../src/project/load.ts';
 import {parseProject} from '../../src/project/manifest.ts';
 import {decideConcurrency, looksLikeResourceExhaustion, parseCpuMax, parseVmStat, type SystemInfo} from '../../src/resources/budget.ts';
@@ -76,6 +76,36 @@ describe('locks', () => {
     const past = new Date(Date.now() - UNREADABLE_GRACE_MS - 1000);
     fs.utimesSync(old, past, past);
     (await acquireLock(old, 'x', {timeoutMs: 500})).release();
+  });
+
+  test('reaping never removes a lock that replaced the stale one, even before it is written', () => {
+    const d = tmpDir();
+    const f = path.join(d, 'x.lock');
+    const old = new Date(Date.now() - UNREADABLE_GRACE_MS - 1000);
+    // An abandoned lock nobody could read (its writer crashed), seen by a waiting process...
+    fs.writeFileSync(f, '');
+    fs.utimesSync(f, old, old);
+    const staleUnreadable = see(f);
+    assert.ok(staleUnreadable);
+    // ...is removed by another process, and a third creates a fresh one, not yet written.
+    fs.rmSync(f);
+    fs.writeFileSync(f, '', {flag: 'wx'});
+    reapStale(f, staleUnreadable, () => true);
+    assert.ok(fs.existsSync(f), 'the fresh lock stays');
+    // A dead owner's lock, replaced the same way by a live process's fresh one.
+    fs.writeFileSync(f, JSON.stringify({pid: 999_999, host: os.hostname(), token: 'dead', createdAt: '', purpose: 'x'}));
+    const staleDead = see(f);
+    assert.ok(staleDead);
+    fs.rmSync(f);
+    fs.writeFileSync(f, JSON.stringify({pid: process.pid, host: os.hostname(), token: 'fresh', createdAt: '', purpose: 'x'}), {flag: 'wx'});
+    reapStale(f, staleDead, () => false);
+    assert.equal(readOwner(f)?.token, 'fresh');
+    // The stale lock itself is removed, and the reap lock with it.
+    fs.rmSync(f);
+    fs.writeFileSync(f, '');
+    fs.utimesSync(f, old, old);
+    reapStale(f, see(f) ?? assert.fail('no lock'), () => true);
+    assert.ok(!fs.existsSync(f) && !fs.existsSync(`${f}.reap`));
   });
 
   test('six processes contend: never two inside at once', async () => {
