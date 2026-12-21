@@ -1,0 +1,26 @@
+# Research provenance and optional upstream references
+
+This skill is an independently authored synthesis. It is not a bundled fork, does not embed upstream scripts, images, examples, recipes or model assets, and does not require network access at use time. Research date: 2026-12-21. Public GitHub README pages, selected skill files and reference indexes were inspected. A local git checkout was attempted but network DNS was unavailable in the build environment; not every file, demo, recipe or license was audited, no upstream execution or commit pinning was performed. Use a reviewed pinned revision and check the repository and individual asset licenses before copying or running anything. The links below are optional study sources; they are not instructions to install other skills.
+
+| Upstream | Inspected entry point / scope | Local contribution |
+|---|---|---|
+| [scottstts/Threejs-Awesome-Graphics-Agent-Skills](https://github.com/scottstts/Threejs-Awesome-Graphics-Agent-Skills) | README graphics system catalog and operating model | Domain-based routing, coherent geometry/material fields, visual diagnostics, temporal stability; modeling, lighting, atmosphere and shaders guides. Advanced techniques are conditional on renderer support. |
+| [matinsizen/ai-3d-animator-skill](https://github.com/matinsizen/ai-3d-animator-skill) | [SKILL.md](https://github.com/matinsizen/ai-3d-animator-skill/blob/main/SKILL.md), README style overview and pipeline choice | Separate art-style cards, path selection, timing and animation QA. No generic puffy default. The upstream [style lab](https://matinsizen.github.io/ai-3d-animator-skill/style-lab/) is an optional visual reference. |
+| [img2threejs/img2threejs](https://github.com/img2threejs/img2threejs) | [SKILL.md](https://github.com/img2threejs/img2threejs/blob/main/SKILL.md), intake and review gates | Reference feature inventory, staged silhouette/structure/detail, off-axis checks, honest unknown views. Local workflow is lightweight, does not claim to run its forge scripts. |
+| [viettranx/3dviz-pro-max](https://github.com/viettranx/3dviz-pro-max) | [SKILL.md](https://github.com/viettranx/3dviz-pro-max/blob/main/skills/3dviz-pro-max/SKILL.md) | Per-object construction, tool availability vs artistry, representative hero test, reference-driven look; no imported catalog. |
+| [michaelheina/threejs-cinematic-skill-for-agents](https://github.com/michaelheina/threejs-cinematic-skill-for-agents) | README trailer case notes and rendering/testing techniques | Motivated lenses, atmosphere, reference comparisons and stepped capture. |
+| [MengTo/Skills](https://github.com/MengTo/Skills) | [Procedural film overview](https://github.com/MengTo/Skills/blob/main/agent-skills/procedural-film/README.md), film direction and realism skill entry points | Intention-led scenes, purposeful cuts, anchored hands/props, believable materials. |
+| [tuomashatakka/threejs-scenes-skill](https://github.com/tuomashatakka/threejs-scenes-skill) | README production principles and API overview | WebGL-compatible patterns, deterministic seeded construction, single owner, disposal and instancing. |
+| [VisualxIntelligence/motion-tools-and-skills](https://github.com/VisualxIntelligence/motion-tools-and-skills) | [Selection guide](https://github.com/VisualxIntelligence/motion-tools-and-skills/blob/main/docs/choosing-a-skill.md), [techniques](https://github.com/VisualxIntelligence/motion-tools-and-skills/blob/main/docs/techniques.md) | Motion/seek checks, capture constraints, QA and selective recipe reading; no duplicate imported skills. |
+| [emiliodominguez/threejs-skills](https://github.com/emiliodominguez/threejs-skills) | README model lifecycle and foundations catalog | Asset inspection, optimization comparison, troubleshooting, animation/credits. |
+| [echris6/motion-video-kit](https://github.com/echris6/motion-video-kit) | README and [main skill entry point](https://github.com/echris6/motion-video-kit/blob/main/business-motion-film/SKILL.md) | Independent review, issue ledger, real movement evidence, audio and technical/visual quality separation. |
+
+## Skill format and authoritative technical references
+
+- [Agent Skills specification](https://agentskills.io/specification): manifest and progressive disclosure.
+- [Claude Code skills](https://code.claude.com/docs/en/skills): installation and invocation.
+- [OpenAI skills](https://developers.openai.com/plugins/concepts/skills), [repo-local workflow example](https://developers.openai.com/blog/skills-agents-sdk): portable skill layout and `.agents/skills/`.
+- [Three.js documentation](https://threejs.org/docs/), [examples](https://threejs.org/examples/), [migration guide](https://github.com/mrdoob/three.js/wiki/Migration-Guide): verify against installed revision.
+- [glTF specification](https://registry.khronos.org/glTF/), [Blender manual](https://docs.blender.org/manual/en/latest/), [FFmpeg documentation](https://ffmpeg.org/documentation.html): format, pipeline and export facts.
+
+The local prescriptions, style adaptations, score rubric, optional history schema and integration workflow are synthesis/design decisions rather than claims of upstream functionality or demonstrated render quality.

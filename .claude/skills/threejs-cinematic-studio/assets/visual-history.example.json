@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "seriesId": "example-series",
+  "approvedProjects": [
+    {
+      "id": "example-film",
+      "style": "isometric-diorama",
+      "secondaryInfluence": null,
+      "subject": "example subject",
+      "heroAssets": [ { "id": "hero-01", "construction": "lofted shell", "silhouette": "tapered oval", "source": "project model" } ],
+      "paletteRoles": { "background": "neutral", "subject": "warm muted", "accent": "teal" },
+      "lighting": "directional soft key",
+      "shotGrammar": ["locked orthographic", "local assembly reveal"],
+      "motionMechanisms": ["staged reveal"],
+      "transitionTypes": ["hard cut"],
+      "previewPaths": ["relative/path/to/approved-preview.png"],
+      "intentionalReuse": "series palette and camera convention",
+      "reviewStatus": "accepted"
+    }
+  ]
+}

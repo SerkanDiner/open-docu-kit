@@ -1,0 +1,9 @@
+# Integrate with an existing video engine (including Open Docu Kit)
+
+This is an adaptation guide, not an assertion about the current repository implementation. Read its README, agent instructions, scene examples, package versions and render/capture entrypoints first. Prefer editing scene definitions, model factories, style presets and asset modules through the current supported API. Preserve existing JSON schema if any; do not implement a new scene engine, cache or checkpoint system just to use this skill.
+
+Keep artistic logic separate from orchestration: reusable asset factory returns a semantic group and optional pose/update hooks; shot code owns camera and staging; timeline owns frame/time; renderer owns GPU and output transform; capture/FFmpeg owns export. If current architecture differs, map concepts to it rather than imposing folders. Make inputs explicit (dimensions, style, seed, quality, time). Reuse approved shared helpers without forcing every hero into the same factory.
+
+Suggested workflow for new documentary shot: inspect narration and factual evidence; choose style; storyboard; create one representative asset; preview via existing harness; review multiple angles and shot frames; refine; integrate remaining shots; run existing validation and capture/encode checks. Store visual history, credits and review evidence in project-owned locations only if appropriate. Do not commit large preview renders, downloaded repos or cache outputs unless repository policy requires it.
+
+For incremental work, keep unrelated scenes untouched. If a required capability is absent (e.g. deterministic seek, visual capture, glTF loader), identify smallest compatible addition and its tests. Do not silently change engine version, codec, project dependencies or architectural roadmap. Record any assumptions and scope limitations in handoff.
