@@ -2,7 +2,7 @@
 
 ## Setup
 
-Node.js 22.18 or newer (`.nvmrc` names the version we use) and pnpm. `package.json` pins the exact pnpm version; any pnpm 12 switches to it by itself.
+Node.js 24 or 26 (24 is primary; `.nvmrc` names it) and pnpm. `package.json` pins the exact pnpm version; any pnpm 12 switches to it by itself.
 
 ```bash
 pnpm install               # exact versions from pnpm-lock.yaml; never commit a package-lock.json
@@ -12,9 +12,9 @@ pnpm install               # exact versions from pnpm-lock.yaml; never commit a 
 
 ```bash
 pnpm check                 # Biome (lint, format, import order) + types + unit tests (about 10 s, no FFmpeg needed)
-pnpm test:integration      # real FFmpeg on generated test media (about 30 s)
+pnpm test:integration      # real FFmpeg on generated test media, and the project pipeline with a stand-in renderer (about 1 min)
 pnpm test:python           # tools/voice.py with a fake voice; needs numpy only (pip install -r requirements-test.txt)
-pnpm test:smoke            # real renders: all films list, 1 s of the starter, two stills, an assembly (about 1 min)
+pnpm test:smoke            # real renders: all films list, 1 s of the starter, two stills, an assembly, the JSON demo in units (a few minutes)
 pnpm test:smoke --full     # also the whole pnpm demo
 ```
 
@@ -28,7 +28,7 @@ pnpm test:smoke --full     # also the whole pnpm demo
 
 Tests that need FFmpeg are skipped when it is missing, and the subtitle tests when FFmpeg has no libass. In CI, `REQUIRE_FFMPEG=1` and `REQUIRE_LIBASS=1` turn those skips into failures. No test needs an API key, the network (beyond installing), stock media or model weights.
 
-CI (`.github/workflows/ci.yml`) runs all of this on every pull request, without secrets: Node 22, 24 and 26 on Linux, Node 26 on macOS, and the unit tests on Windows for information. The full demo render runs weekly and on demand.
+CI runs in four tiers ([docs/ci.md](docs/ci.md)), without secrets: every push gets the fast checks on Linux with Node 24 (Tier 1); merges to `main`, release candidates and manual runs get real renders with Node 24 and 26 (Tier 2); the platform matrix (Linux, Windows, macOS on x64 and arm64, Docker) runs weekly and on demand (Tier 3); GPU hardware runs by hand on a self-hosted machine (Tier 4). GPU code paths are tested with a simulated graphics card and encoder: that proves the decisions, not the hardware. Do not mark a platform or GPU as supported in [docs/platform-support.md](docs/platform-support.md) without a real run there.
 
 ## How the code is built
 

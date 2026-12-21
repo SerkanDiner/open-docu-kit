@@ -16,11 +16,23 @@ const ALLOWED: Record<string, string[]> = {
   assets: ['core', 'config', 'process', 'files'],
   renderer: ['core', 'config', 'process', 'files', 'ffmpeg', 'assets'],
   doctor: ['core', 'config', 'process', 'ffmpeg', 'assets'],
-  cli: ['core', 'config', 'process', 'files', 'ffmpeg', 'assets', 'renderer', 'doctor'],
+  project: ['core', 'config'],
+  cache: ['core', 'files'],
+  checkpoint: ['core', 'files'],
+  resources: ['core', 'process'],
+  pipeline: ['core', 'config', 'files', 'ffmpeg', 'renderer', 'project', 'cache', 'checkpoint', 'resources'],
+  cli: ['core', 'config', 'process', 'files', 'ffmpeg', 'assets', 'renderer', 'doctor', 'project', 'cache', 'checkpoint', 'pipeline'],
 };
 
 /** Packages a module may use besides Node's own. Remotion stays inside the renderer. */
 const PACKAGES: Record<string, string[]> = {renderer: ['@remotion/bundler', '@remotion/renderer']};
+
+/**
+ * Files outside src/ a module may import. The scene contract is shared by Node (checking a project) and
+ * the film bundle (drawing it), so it must stay free of React and Remotion.
+ */
+const CONTRACT = 'shared/scenes/contract.ts';
+const OUTSIDE: Record<string, string[]> = {project: [CONTRACT], renderer: [CONTRACT]};
 
 const SRC = path.join(ROOT, 'src');
 const files = (dir: string): string[] =>
@@ -46,7 +58,11 @@ test('modules import only the modules below them, and only the packages they own
       const where = path.relative(ROOT, s.file);
       if (spec.startsWith('.')) {
         const target = path.resolve(path.dirname(s.file), spec);
-        if (!target.startsWith(SRC + path.sep)) problems.push(`${where} imports ${spec}, outside src/`);
+        if (!target.startsWith(SRC + path.sep)) {
+          const rel = path.relative(ROOT, target).split(path.sep).join('/');
+          if (!OUTSIDE[s.module]?.includes(rel)) problems.push(`${where} imports ${spec}, outside src/`);
+          continue;
+        }
         const m = moduleOf(target);
         if (m !== s.module && !ALLOWED[s.module]?.includes(m)) problems.push(`${where} (${s.module}) imports ${m}`);
       } else if (!spec.startsWith('node:') && !PACKAGES[s.module]?.includes(spec)) {
@@ -80,6 +96,10 @@ test('no import cycles between files', () => {
   };
   for (const f of graph.keys()) visit(f, []);
   assert.deepEqual(cycles, []);
+});
+
+test('the scene contract imports nothing, so Node can load it without React or Remotion', () => {
+  assert.deepEqual(importsOf(fs.readFileSync(path.join(ROOT, CONTRACT), 'utf8')), []);
 });
 
 test('only config and the CLI read the environment', () => {

@@ -46,3 +46,12 @@ export function describe(v: unknown): string {
     return String(v);
   }
 }
+
+/** "4G", "512M" or a number of bytes. */
+export function parseBytes(text: string, label: string): number {
+  const m = /^\s*(\d+(?:\.\d+)?)\s*([kKmMgG])?[bB]?\s*$/.exec(text);
+  if (!m) throw new ToolError(`${label} must be a size like 4G or 512M (got "${text}").`);
+  const n = Number(m[1]) * {k: 1024, m: 1024 ** 2, g: 1024 ** 3}[(m[2] ?? '').toLowerCase() as 'k' | 'm' | 'g'] || Number(m[1]);
+  if (!(n > 0)) throw new ToolError(`${label} must be more than 0.`);
+  return n;
+}

@@ -43,3 +43,17 @@ test('success is success', async () => {
   assert.equal(r.ok, true);
   assert.equal(r.stdout.trim(), 'fine');
 });
+
+test('a child that outlives its time limit is stopped and reported as such', async () => {
+  const t0 = Date.now();
+  const r = await run(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], {timeoutMs: 1000});
+  assert.equal(r.ok, false);
+  assert.equal(r.problem, `${process.execPath} did not finish within 1 s and was stopped.`);
+  assert.ok(Date.now() - t0 < 15_000, 'stopped long before it would have ended');
+});
+
+test('a quick call over its time limit says so instead of a bare signal', () => {
+  const r = runSync(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], {timeoutMs: 500});
+  assert.equal(r.ok, false);
+  assert.match(r.problem ?? '', /did not finish within 1 s and was stopped/);
+});

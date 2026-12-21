@@ -163,7 +163,7 @@ function doctorRoot() {
   }
   return root;
 }
-const base = {nodeVersion: '22.18.0', totalMem: 16e9, cpus: 8, env: {}, settings: renderSettings};
+const base = {nodeVersion: '24.0.0', totalMem: 16e9, cpus: 8, env: {}, settings: renderSettings};
 
 test('T11 doctor: all required parts present → exit 0, optional ones only warn', () => {
   const checks = collectChecks({...base, root: doctorRoot(), runner: fakeRunner(goodTools)});
@@ -183,12 +183,15 @@ test('T11 doctor: a required tool missing → exit 1 with a remedy', () => {
   assert.equal(doctorExitCode(noLibass), 1);
   assert.ok(noLibass.some((c) => !c.ok && /libass/.test(c.label)));
   assert.equal(doctorExitCode(collectChecks({...base, nodeVersion: '18.19.0', root, runner: fakeRunner(goodTools)})), 1);
-  // 22.17 cannot run the TypeScript files without a build step.
-  assert.equal(doctorExitCode(collectChecks({...base, nodeVersion: '22.17.1', root, runner: fakeRunner(goodTools)})), 1);
+  // Supported: Node.js 24 and 26. Node 22 is no longer supported, even though it can run the files.
+  assert.equal(doctorExitCode(collectChecks({...base, nodeVersion: '22.21.1', root, runner: fakeRunner(goodTools)})), 1);
+  assert.equal(doctorExitCode(collectChecks({...base, nodeVersion: '23.6.0', root, runner: fakeRunner(goodTools)})), 1);
   assert.equal(doctorExitCode(collectChecks({...base, nodeVersion: '26.0.0', root, runner: fakeRunner(goodTools)})), 0);
-  // 23.0 to 23.5 need a flag to run TypeScript; 23.6 does not.
-  assert.equal(doctorExitCode(collectChecks({...base, nodeVersion: '23.5.0', root, runner: fakeRunner(goodTools)})), 1);
-  assert.equal(doctorExitCode(collectChecks({...base, nodeVersion: '23.6.0', root, runner: fakeRunner(goodTools)})), 0);
+  // A later untested release runs, with a note that it is not tested.
+  const later = collectChecks({...base, nodeVersion: '27.1.0', root, runner: fakeRunner(goodTools)});
+  assert.equal(doctorExitCode(later), 0);
+  assert.ok(later.some((c) => c.level === 'note' && /27\.1\.0 is not a tested release/.test(c.label)));
+  assert.ok(!collectChecks({...base, root, runner: fakeRunner(goodTools)}).some((c) => /not a tested release/.test(c.label)));
   assert.equal(doctorExitCode(collectChecks({...base, root: tmpDir(), runner: fakeRunner(goodTools)})), 1, 'packages missing');
   assert.equal(doctorExitCode(collectChecks({...base, env: {GL: 'opengl'}, root, runner: fakeRunner(goodTools)})), 1, 'bad GL');
 });

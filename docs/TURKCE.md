@@ -4,7 +4,7 @@ Bu depo, kodla seslendirmeli 3D belgesel ve Short yapmanı sağlar. İçinde iki
 
 ## Kurulum
 
-1. [Node.js](https://nodejs.org) (22.18 veya üstü), [pnpm](https://pnpm.io/installation) (`npm install -g pnpm@12`) ve FFmpeg kur. Mac: `brew install node ffmpeg`. Windows: `winget install OpenJS.NodeJS.LTS Gyan.FFmpeg`.
+1. [Node.js](https://nodejs.org) (24 veya 26), [pnpm](https://pnpm.io/installation) (`npm install -g pnpm@12`) ve FFmpeg kur. Mac: `brew install node ffmpeg`. Windows: `winget install OpenJS.NodeJS.LTS Gyan.FFmpeg`.
 2. Bu klasörde sırayla çalıştır:
 
 ```bash
@@ -13,7 +13,7 @@ pnpm run doctor   # eksik varsa söyler
 pnpm demo     # 8 saniyelik örnek filmi yapar
 ```
 
-Deneme için hesap, anahtar ya da ekran kartı gerekmez.
+Deneme için hesap, anahtar ya da ekran kartı gerekmez. Ekran kartın varsa `pnpm project render` onu kullanır, gerçekten çalışmıyorsa işlemciyle devam eder; `pnpm run doctor --probe` bilgisayarında neyin çalıştığını gösterir.
 
 ## Kendi filmin
 
@@ -36,4 +36,4 @@ Her klipte araba, turist, saat, güneş gözlüğü ve logo var mı diye bak. Ay
 
 Seslendirme için bir ses servisi gerekir (biz vidIQ kullandık, ücretli), ya da kendi sesini kaydet. Pexels ücretsizdir. Birleştirme artık kendi bilgisayarında ücretsiz yapılır.
 
-Ayrıntılar İngilizce: [tarif](RECIPE.md), [gereksinimler](REQUIREMENTS.md), [edit dosyası](EDIT-FILE.md).
+Ayrıntılar İngilizce: [tarif](RECIPE.md), [gereksinimler](REQUIREMENTS.md), [edit dosyası](EDIT-FILE.md), [platformlar, GPU ve CPU](platform-support.md).

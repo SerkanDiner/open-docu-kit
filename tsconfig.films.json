@@ -17,5 +17,12 @@
     "noFallthroughCasesInSwitch": true,
     "types": []
   },
-  "include": ["shared/**/*.ts", "films/starter/src/**/*.ts", "films/starter/src/**/*.tsx"]
+  "include": [
+    "shared/**/*.ts",
+    "shared/**/*.tsx",
+    "films/starter/src/**/*.ts",
+    "films/starter/src/**/*.tsx",
+    "films/declarative-demo/src/**/*.ts",
+    "films/declarative-demo/src/**/*.tsx"
+  ]
 }

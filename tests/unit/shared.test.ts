@@ -1,5 +1,5 @@
 // T14 (loading) and T15 (deterministic seeking) for the shared TypeScript helpers.
-// Node runs the .ts files directly (type stripping, Node 22.18+).
+// Node runs the .ts files directly (type stripping, Node 24+).
 import assert from 'node:assert/strict';
 import {gsap} from 'gsap';
 import {test} from 'vitest';

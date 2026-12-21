@@ -3,7 +3,7 @@
   // The film code that Remotion bundles for the browser has its own configs: tsconfig.films.json and
   // tsconfig.legacy.json.
   //
-  // Node.js runs the .ts files directly by stripping the types (Node 22.18+), so there is no build step.
+  // Node.js runs the .ts files directly by stripping the types (Node 24+), so there is no build step.
   // erasableSyntaxOnly keeps out the TypeScript features that need one (enums, namespaces, parameter properties).
   "compilerOptions": {
     "target": "ES2023",

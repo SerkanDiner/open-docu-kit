@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "declarative-demo",
+  "title": "A small film declared in JSON",
+  "video": {"width": 1920, "height": 1080, "fps": 30},
+  "theme": {"background": "#121212", "textColor": "#ffffff", "accentColor": "#e0b050", "font": "sans"},
+  "assets": {
+    "hero": {"path": "public/assets/hero.png", "kind": "image"},
+    "music": {"path": "media/demo-music.wav", "kind": "audio"}
+  },
+  "scenes": [
+    {"id": "intro", "type": "title", "durationFrames": 120, "props": {"title": "The Story", "subtitle": "Declared in JSON, drawn by React"}},
+    {"id": "chapter-one", "type": "image-caption", "durationFrames": 150, "props": {"assetId": "hero", "caption": "Chapter one: the valley at dusk"}},
+    {"id": "numbers", "type": "stat", "durationFrames": 60, "props": {"value": 390, "label": "frames in this film"}},
+    {"id": "outro", "type": "credits", "durationFrames": 60, "props": {"title": "The End"}}
+  ],
+  "overlays": [
+    {"id": "place", "type": "text", "startFrame": 150, "durationFrames": 90, "props": {"text": "An original synthetic picture", "position": "top"}}
+  ],
+  "audio": [
+    {"id": "bed", "assetId": "music", "startFrame": 0, "gain": 0.8, "fadeOutFrames": 30}
+  ]
+}

@@ -1,0 +1,76 @@
+# Tier 4 (docs/ci.md): real GPU hardware, run by hand on a self-hosted runner that has the graphics card, its
+# driver and an FFmpeg with the hardware encoder. GitHub's hosted runners have none. Only people with write access
+# can start it; it never runs for pull requests, so code from a fork never reaches the machine.
+# It requires the GPU: --acceleration gpu fails instead of falling back, so a pass is real evidence.
+name: GPU hardware
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Labels of the self-hosted runner, as JSON (e.g. ["self-hosted","linux","nvidia"])
+        type: string
+        default: '["self-hosted","gpu"]'
+      acceleration:
+        description: What must use the GPU
+        type: choice
+        options: [gpu, render-only, encode-only]
+        default: gpu
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gpu-${{ inputs.runner }}
+  cancel-in-progress: false
+
+jobs:
+  gpu:
+    name: Tier 4 — GPU hardware (${{ inputs.runner }}, ${{ inputs.acceleration }})
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      ODK_RENDER_ACCELERATION: ${{ inputs.acceleration == 'encode-only' && 'cpu' || 'gpu' }}
+      ODK_ENCODE_ACCELERATION: ${{ inputs.acceleration == 'render-only' && 'cpu' || 'gpu' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile
+      - name: Doctor with probes (fails when the GPU asked for does not work)
+        run: |
+          pnpm run --silent doctor --probe || true
+          pnpm run --silent doctor --probe --json > doctor.json || true
+          node -e '
+            const bad = require("./doctor.json").checks.filter((c) => c.group === "project render" && c.level === "required" && !c.ok);
+            for (const c of bad) console.error("not ok: " + c.label);
+            if (bad.length) process.exit(1);
+          '
+      - name: Render the JSON demo (final) on the GPU, twice; the second run must reuse everything
+        run: |
+          state=$(mktemp -d)
+          ODK_STATE_DIR="$state" pnpm run --silent project render films/declarative-demo/project.json --profile final --json > first.json
+          ODK_STATE_DIR="$state" pnpm run --silent project render films/declarative-demo/project.json --profile final --json > second.json
+          node -e '
+            const a = require("./first.json"), b = require("./second.json");
+            console.log(JSON.stringify(a.acceleration, null, 2));
+            if (b.rendered.units !== 0) throw new Error("the second run rendered again");
+          '
+          rm -rf "$state"
+      - name: Keep the reports and the film
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpu-${{ github.run_id }}
+          path: |
+            doctor.json
+            first.json
+            second.json
+            films/declarative-demo/out/*.mp4
+          retention-days: 7
+          if-no-files-found: ignore
