@@ -58,9 +58,10 @@ For a final export of a film that uses photos, add `--strict-assets` (or set `ST
 - [The edit file](docs/EDIT-FILE.md): all options of `edit.json`
 - [Project films in JSON](docs/project-manifest.md): scenes, overlays and sounds declared in a file, rendered with `pnpm project`
 - [Rendering in units](docs/render-workflow.md): what is reused, the cache, draft and final, resuming an interrupted render
+- [Platforms, GPU and CPU](docs/platform-support.md): what is supported where, GPU-first rendering with CPU fallback, choosing the browser and FFmpeg, `pnpm run doctor --probe`
 - [Türkçe kısa rehber](docs/TURKCE.md)
 - [Credits and licences](CREDITS.md)
-- [Contributing](CONTRIBUTING.md): tests, checks and development commands
+- [Contributing](CONTRIBUTING.md): tests, checks and development commands; [CI tiers](docs/ci.md)
 - [Architecture](docs/architecture/ARCHITECTURE.md): the modules in `src/`, how a command runs, and the decisions behind them
 
 Working with an AI coding agent? [`AGENTS.md`](AGENTS.md) tells it how to work in this repository.

@@ -32,9 +32,9 @@ The doctor never downloads anything.
 
 On Linux, headless Chrome may need system libraries; Remotion lists them under [Linux dependencies](https://www.remotion.dev/docs/miscellaneous/linux-dependencies).
 
-**Computer:** 8 GB of memory is comfortable. A graphics card is not needed. If you have one, try `GL=angle` in `.env`; it is faster.
+**Computer:** 8 GB of memory is comfortable. A graphics card is not needed. `pnpm project render` uses one when it really works and falls back to the CPU otherwise; on an Apple M1 it drew the demo about twice as fast ([platform-support.md](platform-support.md)). For the film scripts (`pnpm render`), try `GL=angle` in `.env`.
 
-Tested on macOS (Apple silicon) with Node 24.22 and 26.13, pnpm 12.30, FFmpeg 6.1 and 8.1, and Python 3.14, and in CI on Ubuntu 24.04 with Node 24 and 26 and on macOS with Node 24 (see `.github/workflows/ci.yml`). Windows is not verified: CI runs the unit tests there for information only.
+Tested on macOS (Apple silicon) with Node 24.22 and 26.13, pnpm 12.30, FFmpeg 6.1 and 8.1, and Python 3.14, including GPU rendering and VideoToolbox encoding, and in CI on Ubuntu 24.04 with Node 24 and 26. Other platforms, Windows included, have a status in [platform-support.md](platform-support.md) that says exactly what has been run there; CI's platform matrix ([ci.md](ci.md)) collects that evidence.
 
 Node.js 24 and 26 are the supported releases (24 is primary). The commands are TypeScript files that Node runs directly, without a build step. Node 22 is no longer supported; `pnpm run doctor` refuses Node older than 24 with a clear message, and notes a later release that is not tested yet.
 

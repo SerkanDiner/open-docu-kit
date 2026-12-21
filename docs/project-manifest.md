@@ -34,6 +34,7 @@ pnpm project render   films/declarative-demo/project.json --profile draft
 | `overlays` | no | Text over the scenes at given frames (below). |
 | `audio` | no | Sounds placed at given frames (below). |
 | `output` | no | Where the film goes, inside `out/`, ending in `.mp4` or `.mov`. Default `out/<id>.mp4`. The draft profile writes `out/<id>.draft.mp4`. |
+| `render` | no | How this project prefers to be rendered: GPU or CPU, encoder, browser timeout, CPU budget ([below](#render-settings)). Not part of any cache key. |
 
 The whole film may last at most 3 hours.
 
@@ -109,6 +110,29 @@ An overlay is drawn over whatever scenes it covers. The only type in version 1 i
 | `fadeInFrames`, `fadeOutFrames` | 0 | Linear fades, inside the sound's length. |
 
 Sounds are placed by sample at 48 kHz (frame × 48000 / fps), so they stay in step with the picture at any frame rate. They are mixed without normalisation: two sounds at gain 1 add up. Sounds never change an isolated scene's picture, so changing them re-joins the film without rendering those again (scenes of a `timeline-dependent` type see the whole film, sounds included, and are rendered again).
+
+## Render settings
+
+The optional `render` block sets defaults for this project's renders. The command line beats it; it beats the
+environment and `.env` ([platform-support.md](platform-support.md#all-engine-settings)).
+
+```json
+"render": {"acceleration": "auto", "encoder": "auto", "browserTimeoutSeconds": 90, "cpuBudget": 4}
+```
+
+| Key | Meaning |
+|---|---|
+| `acceleration` | `"auto"`, `"gpu"` or `"cpu"`, for drawing and encoding ([modes](platform-support.md#modes)) |
+| `renderAcceleration`, `encodeAcceleration` | the same for one stage |
+| `encoder` | `"auto"`, `"libx264"` or a hardware H.264 encoder (`"h264_videotoolbox"`, `"h264_nvenc"`, `"h264_qsv"`, `"h264_amf"`, `"h264_vaapi"`) |
+| `browserTimeoutSeconds` | how long the browser may take to start and load the film, at least 5 (default 60) |
+| `cpuBudget` | at most this many CPUs for frames rendered at once |
+
+Programs (a browser, FFmpeg, ffprobe) cannot be chosen here: a project file is shared, and must not decide what
+runs on someone else's computer. Use the command line or the environment.
+
+The block changes how a film is made, never what it shows, so it is in no cache key: switching it reuses every unit
+the new setting accepts.
 
 ## Custom scene types
 

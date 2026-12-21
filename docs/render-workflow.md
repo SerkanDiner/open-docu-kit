@@ -31,6 +31,12 @@ Options of `render`:
 | `--profile final\|draft` | `final` (default): the declared size, ProRes HQ units, x264 `medium` CRF 18. `draft`: half size, ProRes Proxy units, x264 `veryfast` CRF 28, written as `out/<id>.draft.mp4`. |
 | `--concurrency N` | Frames rendered at once (browser tabs). Default: from CPUs and memory (below). Refused above the CPUs this process may use. |
 | `--memory-budget 4G` | Memory the render may use, instead of what the system reports free. |
+| `--cpu-budget N` | At most N CPUs for frames rendered at once. |
+| `--acceleration auto\|gpu\|cpu` | GPU or CPU for drawing and encoding; `auto` (default) uses the GPU when it really works ([platform-support.md](platform-support.md)). `--render-acceleration` and `--encode-acceleration` set one stage. |
+| `--encoder auto\|libx264\|h264_…` | The H.264 encoder of the film. |
+| `--browser-executable PATH\|remotion\|system\|playwright` | Which browser draws. Default: Remotion's own. |
+| `--ffmpeg-executable PATH`, `--ffprobe-executable PATH` | Which FFmpeg and ffprobe run. Default: those on `PATH`. |
+| `--browser-timeout SECONDS` | How long the browser may take to start and load the film (default 60). |
 | `--no-cache` | Neither read nor write the cache; units still go into the run's own folder, so `--resume` works. |
 | `--resume RUN-ID\|latest` | Continue an interrupted run (below). |
 | `--allow-placeholders` | Let the final profile use assets marked `"placeholder": true`. |
@@ -64,8 +70,10 @@ A unit is reused only if every part of its key is the same. An unnecessary re-re
 | theme | colours and font | the theme changes (every unit) |
 | timeline | **only** for units with a `timeline-dependent` scene: the whole compiled timeline (sounds and picture paths included), every asset's SHA-256, and the unit's start | anything in the film changes, for those units |
 | code | SHA-256 of `shared/`, the project's `src/`, `package.json`, `pnpm-lock.yaml` and the renderer wrapper `src/renderer/project.ts` (its encoding options) | scene code, a dependency or the wrapper changes (every unit) |
-| renderer | Remotion, bundler and React versions, the browser (Remotion's or `CHROME_PATH` with size and date), GL, OS, CPU type | any of them changes (every unit) |
+| renderer | Remotion, bundler and React versions, the browser (Remotion's own, or another's mode and version), the operating system | any of them changes (every unit) |
 | settings | size, frame rate, the profile's scale, ProRes profile and JPEG quality, cache and planner versions | profile or video settings change (every unit) |
+
+Each unit is stored once per GL back end that drew it: GPU and CPU drawings differ slightly, so they are kept apart, and which ones a render may reuse depends on its mode ([platform-support.md](platform-support.md#films-drawn-by-both)). The CPU type and the graphics card are not in the key: a cache belongs to one state folder, normally on one computer, and a key that changed with them would throw the cache away for nothing. If a state folder is moved to a computer with another CPU or card, its units are reused; whether they would be drawn identically there has not been measured, and any difference would be of the kind measured between GPU and CPU drawings (invisible, within the render tolerance or near it).
 
 Sounds are not part of an isolated unit's key: changing them re-joins the film, and re-renders only units with a `timeline-dependent` scene. Moving an isolated scene elsewhere keeps its key; a `timeline-dependent` scene is rendered again whenever anything in the film changes.
 

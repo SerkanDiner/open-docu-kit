@@ -28,7 +28,7 @@ pnpm test:smoke --full     # also the whole pnpm demo
 
 Tests that need FFmpeg are skipped when it is missing, and the subtitle tests when FFmpeg has no libass. In CI, `REQUIRE_FFMPEG=1` and `REQUIRE_LIBASS=1` turn those skips into failures. No test needs an API key, the network (beyond installing), stock media or model weights.
 
-CI (`.github/workflows/ci.yml`) runs all of this on every pull request, without secrets: Node 24 and 26 on Linux, Node 24 on macOS, and the unit tests on Windows for information. The full demo render runs weekly and on demand.
+CI runs in four tiers ([docs/ci.md](docs/ci.md)), without secrets: every push gets the fast checks on Linux with Node 24 (Tier 1); merges to `main`, release candidates and manual runs get real renders with Node 24 and 26 (Tier 2); the platform matrix (Linux, Windows, macOS on x64 and arm64, Docker) runs weekly and on demand (Tier 3); GPU hardware runs by hand on a self-hosted machine (Tier 4). GPU code paths are tested with a simulated graphics card and encoder: that proves the decisions, not the hardware. Do not mark a platform or GPU as supported in [docs/platform-support.md](docs/platform-support.md) without a real run there.
 
 ## How the code is built
 

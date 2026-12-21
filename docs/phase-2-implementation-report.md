@@ -1,6 +1,6 @@
 # Phase 2 implementation report: scene engine and efficient rendering
 
-**Verdict: fully verified on macOS (Apple silicon), Node.js 24 and 26.** Every check in the plan's test matrix (P2-01 to P2-16) has been run. That includes real Remotion renders of the JSON demo (draft and final), units compared with a whole render, the cache, Ctrl+C and resume with the real browser, and a check that no browser process is left behind. Linux is covered by CI once the branch is pushed; until that run has passed, Linux is **expected, not verified** here. Windows is not verified.
+**Verdict: fully verified on macOS (Apple silicon), Node.js 24 and 26.** Every check in the plan's test matrix (P2-01 to P2-16) has been run. That includes real Remotion renders of the JSON demo (draft and final), units compared with a whole render, the cache, Ctrl+C and resume with the real browser, and a check that no browser process is left behind. Linux is covered by CI's real-render tier, which since Phase 2.1 runs after a merge to `main` ([ci.md](ci.md)); until that run has passed, Linux is **expected, not verified** here. Windows is not verified.
 
 An earlier version of this report said "partially verified": headless Chrome had stopped working on the development Mac overnight. A later investigation found that to be temporary and environmental; it went away after a restart (see [The overnight browser hang](#the-overnight-browser-hang)).
 

@@ -15,18 +15,18 @@ scripts/            entry points: node scripts/render.mjs …  (pnpm render … 
 src/
   cli/              arguments, command dispatch, printing, exit codes
     commands/       one file per command: assemble, render, doctor, setup, sheet, pexels, demo-music, project
-  doctor/           what `pnpm run doctor` checks
-  pipeline/         a project render from start to end: plan → reuse or render each unit → join → publish
+  doctor/           what `pnpm run doctor` checks, including the render engine's report (engine.ts: platform status, settings, programs, probes)
+  pipeline/         a project render from start to end: plan → reuse or render each unit → join → publish; acceleration.ts: GPU/CPU attempts, which cached drawings a mode accepts, what counts as a graphics failure
   project/          project films declared in JSON: checking, compiling to frames, render units and their keys
   cache/            the local render cache: verified units by content key, quarantine, pruning
   checkpoint/       the state of a render run on disk, so an interrupted run can continue
   resources/        how many frames to render at once from CPUs and memory; measuring a render's memory
-  renderer/         Remotion: bundling, browser, compositions, stills, video pieces, project units; frame math
-  ffmpeg/           ffprobe, FFmpeg capabilities, the edit file, the assembly graph, assembling, joining units, contact sheets
+  renderer/         Remotion: bundling, browser, compositions, stills, video pieces, project units; frame math; browsers.ts: which browser (Remotion's, system, Playwright, a path) and its version
+  ffmpeg/           ffprobe, FFmpeg capabilities, the edit file, the assembly graph, assembling, joining units, contact sheets; encoders.ts: H.264 encoders, their options and the test encode that decides whether one works
   assets/           photos and placeholders, setup after install (MapLibre worker), demo music, downloads, Pexels
-  files/            writing results safely: temporary file → check → rename; durable writes; locks; cleanup on exit and Ctrl+C
-  process/          running programs; every way they can fail becomes a message
-  config/           the repository root, film folders, settings from the environment and .env
+  files/            writing results safely: temporary file → check → rename; durable writes; locks; cleanup on exit and Ctrl+C; removing read-only files
+  process/          running programs; every way they can fail becomes a message; tools.ts: FFmpeg/ffprobe overrides and checking an executable (format, CPU type); children.ts: stopping a browser that never started
+  config/           the repository root, film folders, settings from the environment and .env; engine.ts: the render engine's settings with their precedence and source
   core/             ToolError, validation of untrusted values, canonical JSON and hashes; imports nothing
 shared/             browser-side helpers every film uses: the GSAP clock, loading, timing
   scenes/           the scene contract (pure, used by Node and the browser) and the built-in scene components
