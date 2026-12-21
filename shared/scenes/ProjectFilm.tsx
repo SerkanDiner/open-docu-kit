@@ -91,7 +91,7 @@ export function projectRoot(custom: SceneComponents = {}): React.FC {
       id="project"
       component={ProjectFilm}
       defaultProps={{timeline: PLACEHOLDER_TIMELINE}}
-      calculateMetadata={({props}) => ({
+      calculateMetadata={({props}: {props: ProjectProps}) => ({
         durationInFrames: props.timeline.totalFrames,
         fps: props.timeline.fps,
         width: props.timeline.width,
