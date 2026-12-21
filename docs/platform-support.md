@@ -4,8 +4,11 @@
 and the CPU when it does not. This page says what is supported where, how the engine decides, how to choose
 programs yourself, and how to check a computer with `pnpm run doctor`.
 
-The film scripts of Phase 1 (`pnpm render`, `pnpm run demo`) are unchanged: they draw on the CPU (`GL=swangle`)
-unless `GL` in `.env` says otherwise, and encode with libx264.
+Every command draws on the GPU by default: `pnpm project render`, and the film scripts `pnpm render` and
+`pnpm run demo`. Each starts the browser with the GPU back end, checks that WebGL really runs on a graphics card, and
+draws on the CPU (`gl=swangle`) otherwise, saying why. `ODK_ACCELERATION=cpu` always draws on the CPU; `gpu` requires
+the GPU. `GL` in `.env` names a back end and is used as given. The film scripts' video pieces are still encoded with
+libx264, at the settings their quality depends on; the project engine chooses its encoder as described below.
 
 ## Support by platform
 
@@ -159,6 +162,11 @@ At the same level a stage's own setting beats the general one.
 
 `GL` in the environment still works: a GPU back end (`angle`, `angle-egl`, `vulkan`, `egl`) replaces the GPU one
 the engine would use, a software one (`swangle`, `swiftshader`) the CPU one.
+
+The film scripts (`pnpm render`) read only the environment: `ODK_RENDER_ACCELERATION` or `ODK_ACCELERATION` (default
+`auto`), and `GL`. With `GL` set they draw with that back end and check nothing; a `GL` that contradicts a mode set on
+purpose (`GL=swangle` with `ODK_ACCELERATION=gpu`) is refused. In `auto`, a render that fails with what looks like a
+graphics failure is tried once more on the CPU.
 
 ## Checking a computer: `pnpm run doctor`
 

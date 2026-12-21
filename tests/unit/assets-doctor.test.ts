@@ -228,7 +228,8 @@ test('.env parsing keeps the environment first and tolerates quotes and comments
     X1: 'y',
   });
   assert.deepEqual(renderSettings({}).errors, []);
-  assert.equal(renderSettings({}).gl, 'swangle');
+  assert.equal(renderSettings({}).gl, null); // not set: pnpm render tries the GPU first
+  assert.equal(renderSettings({GL: 'angle'}).gl, 'angle');
   assert.equal(renderSettings({CONCURRENCY: '3'}).concurrency, 3);
   assert.match(renderSettings({CONCURRENCY: '1.5'}).errors[0] ?? '', /whole number/);
   assert.match(renderSettings({CONCURRENCY: '0'}).errors[0] ?? '', /whole number/);

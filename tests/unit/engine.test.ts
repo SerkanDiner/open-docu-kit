@@ -9,7 +9,16 @@ import {resolveEngine} from '../../src/config/engine.ts';
 import {type EngineFacts, engineChecks, supportFor} from '../../src/doctor/engine.ts';
 import {chooseEncoder, encoderArgs, forgetEncoderTests, testEncodeArgs, testEncoder, videotoolboxQuality} from '../../src/ffmpeg/encoders.ts';
 import {removePath} from '../../src/files/remove.ts';
-import {acceptsEncoder, acceptsGl, looksLikeGpuFailure, renderAttempts, renderStage, reusableGls, variantKey} from '../../src/pipeline/acceleration.ts';
+import {
+  acceptsEncoder,
+  acceptsGl,
+  chooseGl,
+  looksLikeGpuFailure,
+  renderAttempts,
+  renderStage,
+  reusableGls,
+  variantKey,
+} from '../../src/pipeline/acceleration.ts';
 import {childProcesses} from '../../src/process/children.ts';
 import type {RunResult, RunSync} from '../../src/process/run.ts';
 import {runSync} from '../../src/process/run.ts';
@@ -537,4 +546,44 @@ test('removePath deletes read-only files and folders the owner cannot write to',
   removePath(path.join(dir, 'units ğü'));
   assert.ok(!fs.existsSync(path.join(dir, 'units ğü')));
   assert.doesNotThrow(() => removePath(path.join(dir, 'never there')));
+});
+
+test('pnpm render draws GPU first: auto uses a real GPU, falls back to the CPU with the reason, GL is used as given', () => {
+  const glOf = (r: ReturnType<typeof chooseGl>) => ('error' in r ? `error: ${r.error}` : r.gl);
+  const stage = renderStage('auto', {gpuGl: null, cpuGl: 'swangle'}, 'darwin');
+  const base = {explicit: null, mode: 'auto' as const, modeSet: false, stage};
+  const gpu = {gl: 'angle' as const, ok: true, gpu: true, renderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M1)', problem: null};
+  assert.deepEqual(chooseGl(base, gpu), {
+    gl: 'angle',
+    gpu: true,
+    fallbackGl: 'swangle',
+    note: 'drawing on the GPU (gl=angle: ANGLE (Apple, ANGLE Metal Renderer: Apple M1))',
+  });
+
+  const software = chooseGl(base, {...gpu, gpu: false, renderer: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))'});
+  assert.ok(!('error' in software) && software.gl === 'swangle' && !software.gpu && software.fallbackGl === null);
+  assert.match(software.note, /CPU \(gl=swangle\): WebGL is software here \(.*SwiftShader/);
+  const noStart = chooseGl(base, {...gpu, ok: false, gpu: false, renderer: null, problem: 'did not start within 60 s'});
+  assert.ok(!('error' in noStart) && noStart.gl === 'swangle');
+  assert.match(noStart.note, /browser did not start with gl=angle \(did not start within 60 s\)/);
+
+  // gpu: required, no fallback; cpu: never probed.
+  const required = {...base, mode: 'gpu' as const, modeSet: true, stage: renderStage('gpu', {gpuGl: null, cpuGl: 'swangle'}, 'linux')};
+  assert.equal(glOf(chooseGl(required, {...gpu, gl: 'angle-egl'})), 'angle-egl');
+  assert.deepEqual(chooseGl(required, {...gpu, gpu: false, renderer: 'llvmpipe'}), {error: 'The GPU was asked for, but WebGL is software here (llvmpipe).'});
+  assert.deepEqual(chooseGl({...base, mode: 'cpu', modeSet: true}, null), {
+    gl: 'swangle',
+    gpu: false,
+    fallbackGl: null,
+    note: 'drawing on the CPU (gl=swangle)',
+  });
+
+  // GL set in .env keeps its old meaning and is not probed; it may not contradict a mode set on purpose.
+  assert.deepEqual(chooseGl({...base, explicit: 'swangle'}, null), {gl: 'swangle', gpu: false, fallbackGl: null, note: 'drawing with gl=swangle (GL)'});
+  assert.equal(glOf(chooseGl({...base, explicit: 'angle', mode: 'auto', modeSet: true}, null)), 'angle');
+  assert.match(
+    glOf(chooseGl({...base, explicit: 'swangle', mode: 'gpu', modeSet: true}, null)),
+    /GL=swangle draws on the CPU, but the acceleration mode asks for the GPU/,
+  );
+  assert.deepEqual(chooseGl(base, null), {error: 'the GPU back end was not checked'});
 });

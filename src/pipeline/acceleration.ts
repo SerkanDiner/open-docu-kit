@@ -30,6 +30,39 @@ export function renderAttempts(s: RenderStage): RenderAttempt[] {
   ];
 }
 
+/** What a probe of a GL back end found (renderer/project.ts probeBackend). */
+export type ProbeResult = {gl: Gl; ok: boolean; gpu: boolean; renderer: string | null; problem: string | null};
+
+/** The GL back end a film script (pnpm render) draws with, and what to tell the user about it. */
+export type GlChoice = {gl: Gl; gpu: boolean; fallbackGl: Gl | null; note: string};
+
+/**
+ * The film scripts' choice, GPU first like the project engine. GL, when set, is used as given (as before), unless it
+ * contradicts an acceleration mode set on purpose. Otherwise "auto" uses the GPU back end when a probe shows WebGL on
+ * a graphics card, and the CPU back end if not, saying why; "gpu" requires it; "cpu" never probes. In "auto", a
+ * render that then fails with a graphics error may be tried once more on `fallbackGl`.
+ */
+export function chooseGl(
+  o: {explicit: Gl | null; mode: Acceleration; modeSet: boolean; stage: RenderStage},
+  probe: ProbeResult | null,
+): GlChoice | {error: string} {
+  if (o.explicit) {
+    const gpu = !isCpuGl(o.explicit);
+    if (o.modeSet && o.mode !== 'auto' && (o.mode === 'gpu') !== gpu)
+      return {
+        error: `GL=${o.explicit} draws on the ${gpu ? 'GPU' : 'CPU'}, but the acceleration mode asks for the ${o.mode.toUpperCase()}. Change one of them.`,
+      };
+    return {gl: o.explicit, gpu, fallbackGl: null, note: `drawing with gl=${o.explicit} (GL)`};
+  }
+  if (o.mode === 'cpu') return {gl: o.stage.cpuGl, gpu: false, fallbackGl: null, note: `drawing on the CPU (gl=${o.stage.cpuGl})`};
+  if (!probe) return {error: 'the GPU back end was not checked'};
+  const why = !probe.ok ? `the browser did not start with gl=${probe.gl} (${probe.problem})` : !probe.gpu ? `WebGL is software here (${probe.renderer})` : null;
+  if (why === null)
+    return {gl: probe.gl, gpu: true, fallbackGl: o.mode === 'auto' ? o.stage.cpuGl : null, note: `drawing on the GPU (gl=${probe.gl}: ${probe.renderer})`};
+  if (o.mode === 'gpu') return {error: `The GPU was asked for, but ${why}.`};
+  return {gl: o.stage.cpuGl, gpu: false, fallbackGl: null, note: `drawing on the CPU (gl=${o.stage.cpuGl}): ${why}`};
+}
+
 /** The cache entry of a unit drawn with `gl`: one variant of the unit's (back-end-free) key. */
 export const variantKey = (unitKey: string, gl: string): string => digest({unit: unitKey, gl});
 
