@@ -4,7 +4,7 @@ Bu depo, kodla seslendirmeli 3D belgesel ve Short yapmanı sağlar. İçinde iki
 
 ## Kurulum
 
-1. [Node.js](https://nodejs.org) (22.18 veya üstü), [pnpm](https://pnpm.io/installation) (`npm install -g pnpm@12`) ve FFmpeg kur. Mac: `brew install node ffmpeg`. Windows: `winget install OpenJS.NodeJS.LTS Gyan.FFmpeg`.
+1. [Node.js](https://nodejs.org) (24 veya 26), [pnpm](https://pnpm.io/installation) (`npm install -g pnpm@12`) ve FFmpeg kur. Mac: `brew install node ffmpeg`. Windows: `winget install OpenJS.NodeJS.LTS Gyan.FFmpeg`.
 2. Bu klasörde sırayla çalıştır:
 
 ```bash

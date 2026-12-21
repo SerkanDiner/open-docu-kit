@@ -45,6 +45,7 @@ export function makeSheet(video: string, every: number, cols: number): {output: 
 
   const tmp = stagingPath(path.resolve(output));
   try {
+    // No time limit: the time grows with the video. Ctrl+C reaches FFmpeg directly (same process group).
     const r = runSync('ffmpeg', sheetArgs(video, every, cols, frames, tmp));
     if (!r.ok) throw new ToolError(`Making the contact sheet failed: ${r.problem}${r.stderr ? `\n${tail(r.stderr, 6)}` : ''}`);
     if (!fs.existsSync(tmp) || fs.statSync(tmp).size === 0) throw new ToolError('FFmpeg made no contact sheet.');

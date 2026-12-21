@@ -24,6 +24,19 @@ function removeOwned(): void {
   }
 }
 
+type Holder = (signal: 'SIGINT' | 'SIGTERM') => void;
+const holders = new Set<Holder>();
+
+/**
+ * While held, the first Ctrl+C or SIGTERM calls `onSignal` instead of ending the process, so long work can
+ * be cancelled cleanly. A second signal still ends the process at once. Returns the function that lets go.
+ */
+export function holdInterrupts(onSignal: Holder): () => void {
+  hookExit();
+  holders.add(onSignal);
+  return () => holders.delete(onSignal);
+}
+
 function hookExit(): void {
   if (hooked) return;
   hooked = true;
@@ -38,8 +51,10 @@ function hookExit(): void {
       interruptedWith = code;
       removeOwned();
       // While a child started by process/run.ts runs, it receives the signal too and the command fails
-      // through its normal error path, which cleans up. Otherwise (or on a second signal) stop now.
-      if (childrenRunning() === 0 || signals > 1) process.exit(code);
+      // through its normal error path, which cleans up. A holder (a project render) is told instead, so it
+      // can cancel its work and record where it stopped. Otherwise (or on a second signal) stop now.
+      for (const h of holders) h(sig);
+      if ((childrenRunning() === 0 && holders.size === 0) || signals > 1) process.exit(code);
     });
   }
 }
@@ -103,6 +118,38 @@ export function writeFileSafely(dest: string, data: string | Uint8Array): void {
   try {
     fs.writeFileSync(tmp, data);
     publish(tmp, dest);
+  } catch (e) {
+    discard(tmp);
+    throw e;
+  }
+}
+
+/**
+ * Writes a small file so that after a crash or power loss it holds either the old or the new content in
+ * full: written to a temporary file, flushed to disk, renamed over the destination, and the folder flushed
+ * (where the system allows it).
+ */
+export function writeFileDurably(dest: string, data: string): void {
+  const tmp = stagingPath(dest);
+  try {
+    const fd = fs.openSync(tmp, 'w');
+    try {
+      fs.writeFileSync(fd, data);
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+    publish(tmp, dest);
+    try {
+      const dir = fs.openSync(path.dirname(dest), 'r');
+      try {
+        fs.fsyncSync(dir);
+      } finally {
+        fs.closeSync(dir);
+      }
+    } catch {
+      // Some systems cannot flush a folder; the rename itself is still atomic.
+    }
   } catch (e) {
     discard(tmp);
     throw e;

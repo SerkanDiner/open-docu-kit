@@ -1,6 +1,6 @@
 // Reading media facts with ffprobe, checking finished files, and asking FFmpeg what it can do.
 import {ToolError} from '../core/errors.ts';
-import {type RunSync, runSync, tail} from '../process/run.ts';
+import {QUICK_MS, type RunSync, runSync, tail} from '../process/run.ts';
 
 export type Stream = {
   codec_type: string;
@@ -38,7 +38,7 @@ export const probeArgs = (file: string): string[] => [
 
 /** Reads streams and duration of a media file. */
 export function probe(file: string, {runner = runSync}: {runner?: RunSync} = {}): MediaInfo {
-  const r = runner('ffprobe', probeArgs(file));
+  const r = runner('ffprobe', probeArgs(file), {timeoutMs: 4 * QUICK_MS});
   if (!r.ok) throw new ToolError(`Cannot read ${file}: ${r.problem}${r.stderr ? `\n${tail(r.stderr, 4)}` : ''}`);
   return parseProbe(r.stdout, file);
 }
@@ -106,9 +106,9 @@ export type Capabilities = {filters: Set<string>; encoders: Set<string>};
 
 /** Which filters and encoders this FFmpeg has. Throws a ToolError if FFmpeg cannot run. */
 export function ffmpegCapabilities({runner = runSync}: {runner?: RunSync} = {}): Capabilities {
-  const f = runner('ffmpeg', ['-hide_banner', '-filters']);
+  const f = runner('ffmpeg', ['-hide_banner', '-filters'], {timeoutMs: QUICK_MS});
   if (!f.ok) throw new ToolError(f.problem ?? 'FFmpeg failed.', {hint: 'Run: pnpm run doctor'});
-  const e = runner('ffmpeg', ['-hide_banner', '-encoders']);
+  const e = runner('ffmpeg', ['-hide_banner', '-encoders'], {timeoutMs: QUICK_MS});
   if (!e.ok) throw new ToolError(e.problem ?? 'FFmpeg failed.', {hint: 'Run: pnpm run doctor'});
   return {filters: listNames(f.stdout), encoders: listNames(e.stdout)};
 }

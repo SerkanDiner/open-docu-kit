@@ -31,10 +31,10 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04]
-        node: [22, 24, 26]
+        node: [24, 26]
         include:
           - os: macos-15
-            node: 26
+            node: 24
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

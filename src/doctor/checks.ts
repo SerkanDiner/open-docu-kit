@@ -7,13 +7,15 @@ import type {Env, RenderSettings} from '../config/env.ts';
 import {listFilms} from '../config/paths.ts';
 import {messageOf} from '../core/errors.ts';
 import {listNames} from '../ffmpeg/probe.ts';
-import {type RunSync, runSync} from '../process/run.ts';
+import {QUICK_MS, type RunSync, runSync} from '../process/run.ts';
 
 export type Level = 'required' | 'optional' | 'note';
 export type Check = {level: Level; ok: boolean; label: string; hint?: string | undefined; group: string};
 
-/** The oldest Node.js that runs the commands: TypeScript files run without a build step from 22.18 on. */
-export const MIN_NODE: readonly [number, number] = [22, 18];
+/** The oldest Node.js that is supported. Supported releases: 24 (primary) and 26. */
+export const MIN_NODE: readonly [number, number] = [24, 0];
+/** The Node.js major releases the kit is tested on. */
+export const SUPPORTED_NODE_MAJORS: readonly number[] = [24, 26];
 
 /** Filters `pnpm assemble` uses in every film. */
 export const ASSEMBLY_FILTERS = [
@@ -41,11 +43,13 @@ export function versionAtLeast(version: string, [major, minor]: readonly [number
 }
 
 /**
- * True when this Node.js runs TypeScript without a flag: 22.18+ or 23.6+ (type stripping was unflagged in
- * 23.6 and back-ported to 22.18), and every later major.
+ * True when this Node.js can run the kit: 24 or later (the commands are TypeScript files Node runs directly,
+ * which every release from 24 on does without a flag). Only 24 and 26 are tested; see nodeTested.
  */
-export const nodeSupported = (version: string): boolean =>
-  versionAtLeast(version, [24, 0]) || versionAtLeast(version, [23, 6]) || (version.split('.')[0] === '22' && versionAtLeast(version, MIN_NODE));
+export const nodeSupported = (version: string): boolean => versionAtLeast(version, MIN_NODE);
+
+/** True for the Node.js majors that are tested (24 and 26). */
+export const nodeTested = (version: string): boolean => SUPPORTED_NODE_MAJORS.includes(Number(version.split('.')[0]));
 
 export type DoctorContext = {
   root: string;
@@ -77,12 +81,14 @@ export function collectChecks({
   const checks: Check[] = [];
   const add = (level: Level, group: string, ok: boolean, label: string, hint?: string) => checks.push({level, group, ok, label, hint});
   const firstLine = (cmd: string, args: string[]) => {
-    const r = runner(cmd, args);
+    const r = runner(cmd, args, {timeoutMs: QUICK_MS});
     return r.ok ? ((r.stdout || r.stderr).split('\n')[0] ?? '').trim() : '';
   };
 
   // Required for every command
-  add('required', 'everything', nodeSupported(nodeVersion), `Node.js ${nodeVersion}`, `Install Node ${MIN_NODE.join('.')} or newer: https://nodejs.org`);
+  add('required', 'everything', nodeSupported(nodeVersion), `Node.js ${nodeVersion}`, 'Install Node.js 24 (or 26): https://nodejs.org');
+  if (nodeSupported(nodeVersion) && !nodeTested(nodeVersion))
+    add('note', 'everything', false, `Node.js ${nodeVersion} is not a tested release`, 'The kit is tested on Node.js 24 and 26.');
   const packagesOk = ['remotion', '@remotion/renderer', '@remotion/bundler'].every((p) => fs.existsSync(path.join(root, 'node_modules', p, 'package.json')));
   add('required', 'everything', packagesOk, 'Installed packages', 'Run: pnpm install');
 
@@ -92,8 +98,8 @@ export function collectChecks({
   const fp = firstLine('ffprobe', ['-version']);
   add('required', 'assemble, sheet', !!fp, 'ffprobe', `It comes with FFmpeg. ${FFMPEG_HINT}`);
   if (ff) {
-    const enc = runner('ffmpeg', ['-hide_banner', '-encoders']);
-    const fil = runner('ffmpeg', ['-hide_banner', '-filters']);
+    const enc = runner('ffmpeg', ['-hide_banner', '-encoders'], {timeoutMs: QUICK_MS});
+    const fil = runner('ffmpeg', ['-hide_banner', '-filters'], {timeoutMs: QUICK_MS});
     const encoders = enc.ok ? listNames(enc.stdout) : new Set<string>();
     const filters = fil.ok ? listNames(fil.stdout) : new Set<string>();
     add('required', 'assemble', encoders.has('libx264'), 'FFmpeg encoder libx264', 'Install an FFmpeg build with libx264 (the usual packages have it).');

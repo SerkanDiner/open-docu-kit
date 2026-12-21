@@ -1,6 +1,8 @@
 // Settings from the environment and .env, read in one place. Variables already set in the environment win over .env.
 // Other modules receive these values as arguments; only this module and the CLI read process.env.
 import fs from 'node:fs';
+import path from 'node:path';
+import {ROOT} from './paths.ts';
 
 /** OpenGL back ends that Remotion 4 accepts for `GL`. */
 export const GL_VALUES = ['swangle', 'angle', 'egl', 'swiftshader', 'vulkan', 'angle-egl'] as const;
@@ -17,7 +19,30 @@ export type Config = {
   strictAssets: boolean;
   /** The Pexels key. Never printed. */
   pexelsKey: string | undefined;
+  project: ProjectSettings;
 };
+
+/** Settings of the project render engine (pnpm project). */
+export type ProjectSettings = {
+  /** Where the cache, run states and plans are kept. ODK_STATE_DIR, default .open-docu-kit in the repository. */
+  stateDir: string;
+  /** Largest size of the render cache in bytes. ODK_CACHE_MAX_GB, default 10. */
+  cacheMaxBytes: number;
+  errors: string[];
+};
+
+export function projectSettings(env: Env, root: string): ProjectSettings {
+  const errors: string[] = [];
+  let cacheMaxBytes = 10 * 1024 ** 3;
+  if (env.ODK_CACHE_MAX_GB !== undefined && env.ODK_CACHE_MAX_GB !== '') {
+    const n = Number(env.ODK_CACHE_MAX_GB);
+    if (!Number.isFinite(n) || n < 0.1 || n > 10000)
+      errors.push(`ODK_CACHE_MAX_GB must be a number of gigabytes between 0.1 and 10000 (got "${env.ODK_CACHE_MAX_GB}").`);
+    else cacheMaxBytes = Math.round(n * 1024 ** 3);
+  }
+  const stateDir = env.ODK_STATE_DIR ? path.resolve(env.ODK_STATE_DIR) : path.join(root, '.open-docu-kit');
+  return {stateDir, cacheMaxBytes, errors};
+}
 
 /** Parses .env text: `NAME=value` lines, `#` comments, optional matching quotes around the value. */
 export function parseDotEnv(text: string): Record<string, string> {
@@ -61,6 +86,11 @@ export function renderSettings(env: Env): RenderSettings {
 }
 
 /** Reads every setting the commands use. */
-export function readConfig(env: Env): Config {
-  return {render: renderSettings(env), strictAssets: env.STRICT_ASSETS === '1', pexelsKey: env.PEXELS_API_KEY || undefined};
+export function readConfig(env: Env, root = ROOT): Config {
+  return {
+    render: renderSettings(env),
+    strictAssets: env.STRICT_ASSETS === '1',
+    pexelsKey: env.PEXELS_API_KEY || undefined,
+    project: projectSettings(env, root),
+  };
 }

@@ -11,7 +11,7 @@ import {managedDir} from '../config/paths.ts';
 import {ToolError} from '../core/errors.ts';
 import {checkVideo, probe} from '../ffmpeg/probe.ts';
 import {discard, publish, stagingPath} from '../files/output.ts';
-import {runSync} from '../process/run.ts';
+import {QUICK_MS, runSync} from '../process/run.ts';
 import {frameRange, type RenderRequest, stillFrame} from './request.ts';
 
 export type CompositionInfo = {id: string; width: number; height: number; seconds: number};
@@ -88,7 +88,7 @@ export async function renderFilm(
   const ranges = req.pieces.map((p) => frameRange(p.from, p.to, fps, durationInFrames));
   const d = managedDir(filmDir, 'out');
   const concurrency = defaultConcurrency(settings);
-  const canProbe = runSync('ffprobe', ['-version']).ok;
+  const canProbe = runSync('ffprobe', ['-version'], {timeoutMs: QUICK_MS}).ok;
   if (!canProbe) events.warn('ffprobe not found, so finished pieces are only checked for size.');
   for (const [i, p] of req.pieces.entries()) {
     const k = Date.now();

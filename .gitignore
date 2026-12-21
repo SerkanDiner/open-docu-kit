@@ -1,4 +1,6 @@
 node_modules/
+# the project engine's cache, run states and plans (pnpm project)
+.open-docu-kit/
 films/*/out/
 films/*/stills/
 films/*/media/

@@ -14,6 +14,7 @@ Working order: sources → script → narration with word times → shot list (o
 - Do not commit stock clips, narration, model files or `.env`.
 - You cannot hear the result. Say so, and name the seconds the user should listen to.
 - For a final export, render with `--strict-assets` so placeholder photos are refused.
+- A film can also be declared in JSON ([docs/project-manifest.md](docs/project-manifest.md)) and rendered with `pnpm project render FILE --profile draft`, then without `--profile` for the final. Check it first with `pnpm project validate` and `pnpm project plan`; only changed units are rendered again. Do not convert code-first films to JSON unless asked.
 
 ## Changing the tooling (`src/`, `scripts/`, `shared/`, `tests/`)
 

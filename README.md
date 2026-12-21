@@ -20,7 +20,7 @@ Every frame above is drawn by code: [Three.js](https://threejs.org) scenes, time
 
 ## Try it in five minutes
 
-You need [Node.js](https://nodejs.org) 22.18 or newer (an LTS release: 22, 24 or 26; `.nvmrc` names the one we use), [pnpm](https://pnpm.io/installation) and FFmpeg with subtitle support (libass). No account, no API key, no graphics card.
+You need [Node.js](https://nodejs.org) 24 or 26 (24 is the primary release and the one `.nvmrc` names), [pnpm](https://pnpm.io/installation) and FFmpeg with subtitle support (libass). No account, no API key, no graphics card.
 
 ```bash
 npm install -g pnpm@12      # once, if you have no pnpm; the exact version is pinned in package.json
@@ -56,6 +56,8 @@ For a final export of a film that uses photos, add `--strict-assets` (or set `ST
 - [Requirements](docs/REQUIREMENTS.md): what to install, which accounts, what is free, what it cost us
 - [Stock footage from Pexels](docs/PEXELS.md): with the API or by hand in the browser
 - [The edit file](docs/EDIT-FILE.md): all options of `edit.json`
+- [Project films in JSON](docs/project-manifest.md): scenes, overlays and sounds declared in a file, rendered with `pnpm project`
+- [Rendering in units](docs/render-workflow.md): what is reused, the cache, draft and final, resuming an interrupted render
 - [Türkçe kısa rehber](docs/TURKCE.md)
 - [Credits and licences](CREDITS.md)
 - [Contributing](CONTRIBUTING.md): tests, checks and development commands

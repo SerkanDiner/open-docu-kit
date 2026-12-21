@@ -6,7 +6,7 @@ Run `pnpm run doctor` to check your computer.
 
 | Program | Needed for | macOS | Windows | Ubuntu / Debian |
 |---|---|---|---|---|
-| Node.js 22.18+ (LTS 22, 24 or 26) and pnpm | everything | `brew install node` | `winget install OpenJS.NodeJS.LTS` | [nodejs.org](https://nodejs.org) |
+| Node.js 24 or 26 (24 is primary) and pnpm | everything | `brew install node` | `winget install OpenJS.NodeJS.LTS` | [nodejs.org](https://nodejs.org) |
 | FFmpeg 6+ with libx264 and libass | assembling, contact sheets | `brew install ffmpeg-full` | `winget install Gyan.FFmpeg` | `sudo apt install ffmpeg` |
 | Python 3.10+ | optional tools only | `brew install python` | `winget install Python.Python.3.12` | `sudo apt install python3-pip` |
 
@@ -20,7 +20,7 @@ Homebrew's plain `ffmpeg` formula is built without libass, so it cannot draw sub
 
 | Check | Needed for | If missing |
 |---|---|---|
-| Node.js 22.18+, installed packages | everything | error (exit code 1) |
+| Node.js 24 or later (24 and 26 are tested), installed packages | everything | error (exit code 1) |
 | FFmpeg, ffprobe, libx264, aac, the filters `assemble` uses | `assemble`, `sheet`, checking renders | error |
 | FFmpeg `subtitles` filter (libass) | `"subtitles"` in `edit.json`, the demo | error |
 | `CHROME_PATH`, `GL`, `CONCURRENCY` in `.env` are valid | `render` | error |
@@ -34,9 +34,9 @@ On Linux, headless Chrome may need system libraries; Remotion lists them under [
 
 **Computer:** 8 GB of memory is comfortable. A graphics card is not needed. If you have one, try `GL=angle` in `.env`; it is faster.
 
-Tested on macOS (Apple silicon) with Node 22.21, 24.22 and 26.13, pnpm 12.30, FFmpeg 6.1 and 8.1, and Python 3.14, and in CI on Ubuntu 24.04 with Node 22, 24 and 26 and on macOS with Node 26 (see `.github/workflows/ci.yml`). Windows is not verified: CI runs the unit tests there for information only.
+Tested on macOS (Apple silicon) with Node 24.22 and 26.13, pnpm 12.30, FFmpeg 6.1 and 8.1, and Python 3.14, and in CI on Ubuntu 24.04 with Node 24 and 26 and on macOS with Node 24 (see `.github/workflows/ci.yml`). Windows is not verified: CI runs the unit tests there for information only.
 
-Node 22.18 is the oldest version that runs the kit: the commands are TypeScript files that Node runs directly, without a build step. An older Node gets a clear message instead of an error.
+Node.js 24 and 26 are the supported releases (24 is primary). The commands are TypeScript files that Node runs directly, without a build step. Node 22 is no longer supported; `pnpm run doctor` refuses Node older than 24 with a clear message, and notes a later release that is not tested yet.
 
 ## Accounts
 

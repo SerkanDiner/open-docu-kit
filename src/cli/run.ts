@@ -17,6 +17,7 @@ export const COMMANDS = {
   'demo-music': () => import('./commands/demo-music.ts'),
   doctor: () => import('./commands/doctor.ts'),
   pexels: () => import('./commands/pexels.ts'),
+  project: () => import('./commands/project.ts'),
   render: () => import('./commands/render.ts'),
   setup: () => import('./commands/setup.ts'),
   sheet: () => import('./commands/sheet.ts'),
