@@ -1,0 +1,5 @@
+# The fox pictures named in ../photos.json belong to the channel: not published here (see ../CREDITS.md).
+# setup.mjs (run by pnpm install) writes placeholders under these names; put the originals here yourself.
+/PLACEHOLDERS
+/fox-night.jpg
+/fox-sunrise.jpg

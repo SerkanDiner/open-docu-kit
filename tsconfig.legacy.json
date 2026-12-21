@@ -1,5 +1,5 @@
 {
-  // The two showcase films: original production code, written dense and fast (see README).
+  // The showcase films: original production code, written dense and fast (see README).
   // Checked with strict mode off so the check can be required without rewriting the scenes.
   // Known gap: strict null checks and noImplicitAny are not enforced here. New code belongs in
   // shared/ or a copy of films/starter, which tsconfig.films.json checks strictly.
@@ -8,5 +8,13 @@
     "strict": false,
     "verbatimModuleSyntax": false
   },
-  "include": ["shared/**/*.ts", "films/apple-50/src/**/*.ts", "films/apple-50/src/**/*.tsx", "films/yusuf/src/**/*.ts", "films/yusuf/src/**/*.tsx"]
+  "include": [
+    "shared/**/*.ts",
+    "films/apple-50/src/**/*.ts",
+    "films/apple-50/src/**/*.tsx",
+    "films/yusuf/src/**/*.ts",
+    "films/yusuf/src/**/*.tsx",
+    "films/apollo8/src/**/*.ts",
+    "films/apollo8/src/**/*.tsx"
+  ]
 }

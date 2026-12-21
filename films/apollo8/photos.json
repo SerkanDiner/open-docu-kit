@@ -1,0 +1,20 @@
+[
+ {
+  "file": "fox-night.jpg",
+  "w": 1152,
+  "h": 2048,
+  "kind": "photo",
+  "photo": "The Curious Fox channel",
+  "licence": "the channel's own, not published here",
+  "note": "The fox opens the old book in the treehouse at night (shot S3)"
+ },
+ {
+  "file": "fox-sunrise.jpg",
+  "w": 1152,
+  "h": 2048,
+  "kind": "photo",
+  "photo": "The Curious Fox channel",
+  "licence": "the channel's own, not published here",
+  "note": "The fox in the treehouse at sunrise, end card (shot S18)"
+ }
+]

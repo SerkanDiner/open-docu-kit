@@ -6,15 +6,17 @@ Make narrated 3D documentaries and Shorts from code. One sentence, one scene, on
 
 **▶ [Watch the one-minute showreel](https://assets.vidiq.com/compositions/067258f1-b333-4731-bc0b-6b112baad3bc/lx6r55ixf18kf5t0em69jlpz.mp4)** (Turkish narration, turn the sound on). Scenes from the Yusuf film, all drawn by the code in this repository, with original music.
 
-This is the complete kitchen behind two finished films:
+This is the complete kitchen behind three finished films:
 
 | Film | Format | Code |
 |---|---|---|
 | **Hz. Yusuf**, a documentary in five chapters (Turkish) | 1920×1080, 5:21 | [`films/yusuf`](films/yusuf) |
 | **Apple, fifty years**, a Curious Fox Short (English) | 1080×1920, 1:59 | [`films/apple-50`](films/apple-50) |
+| **Apollo 8, Christmas 1968**, a Curious Fox Short (English), made from picture references with the voice recorded last | 1080×1920, 1:28 | [`films/apollo8`](films/apollo8) |
 
 ![Frames from the Yusuf film](docs/img/yusuf.jpg)
 ![Frames from the Apple film](docs/img/apple-50.jpg)
+![Frames from the Apollo 8 film](docs/img/apollo8.jpg)
 
 Every frame above is drawn by code: [Three.js](https://threejs.org) scenes, timed by [GSAP](https://gsap.com), put on frames by [Remotion](https://www.remotion.dev), with maps by [MapLibre](https://maplibre.org) and the final cut by [FFmpeg](https://ffmpeg.org).
 
@@ -53,6 +55,7 @@ For a final export, add `--strict-assets` (or set `STRICT_ASSETS=1`): the render
 ## Documentation
 
 - [Recipe](docs/RECIPE.md): the method, from the first line to the last check
+- [Seven stages](docs/STAGES.md): picture references first, the paid voice last, each stage approved before the next (the Apollo 8 film)
 - [Requirements](docs/REQUIREMENTS.md): what to install, which accounts, what is free, what it cost us
 - [Stock footage from Pexels](docs/PEXELS.md): with the API or by hand in the browser
 - [The edit file](docs/EDIT-FILE.md): all options of `edit.json`
@@ -74,6 +77,7 @@ Working with an AI coding agent? [`AGENTS.md`](AGENTS.md) tells it how to work i
 films/starter     small, commented example: start here
 films/yusuf       about 60 scenes: well, caravan, palace, prison, maps, dreams
 films/apple-50    vertical film with photo depth scenes, timeline, word subtitles, NumPy score
+films/apollo8     vertical film: Saturn V, Moon, Earth, cabin, Mission Control, night sea; shots as files, voice placed last
 scripts/          the commands: render, assemble, contact sheet, Pexels search, doctor (thin entry points)
 src/              what the commands do, in TypeScript modules: renderer, ffmpeg, assets, config, …
 shared/           helpers all films use in the browser: the GSAP clock, loading, timing
@@ -83,7 +87,7 @@ tools/textures.py stone, cracked earth and sand
 tools/voice.py    free offline English narration
 ```
 
-The two showcase films are the original production code, written dense and fast. The starter is the readable one.
+The showcase films are the original production code, written dense and fast. The starter is the readable one.
 
 Product photos, stock clips, narration and the fox are **not** in this repository, because they belong to other people or to the channel. Missing photos are replaced by placeholders, and `photos.json` in each film names the originals.
 

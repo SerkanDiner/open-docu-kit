@@ -41,4 +41,6 @@ Cropped, cut out and animated in the film. To render it with the originals, find
 
 The Yusuf film uses one Pexels photo of temple columns ([34533510](https://www.pexels.com/photo/34533510/)) and 11 Pexels clips, also not included.
 
+The Apollo 8 film uses no photos or stock clips: everything is drawn in code, and the score is written in NumPy. Its narration and the two fox pictures belong to the channel and are not included; see [`films/apollo8/CREDITS.md`](films/apollo8/CREDITS.md).
+
 Apple, Macintosh, iMac, iPod and iPhone are trademarks of Apple Inc. This project is independent and not endorsed by Apple.

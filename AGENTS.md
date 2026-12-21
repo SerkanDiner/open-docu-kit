@@ -4,6 +4,8 @@ Read `docs/RECIPE.md` first. Copy `films/starter` for a new film; do not edit th
 
 Working order: sources → script → narration with word times → shot list (one picture per sentence) → scenes → stills → render in pieces → assemble → contact sheet.
 
+With a paid narrator, the voice can come last instead: sources → script and shot list with seconds → picture references → world → one file per shot → music → assembly → voice placed into the shots → subtitles. The author approves each stage before the next. See `docs/STAGES.md` and `films/apollo8`.
+
 - Show the user the script and shot list before you build.
 - State the cost and wait for a yes before any paid step.
 - Never publish, schedule or upload without a yes for that exact version.
