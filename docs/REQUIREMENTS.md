@@ -32,7 +32,7 @@ The doctor never downloads anything.
 
 On Linux, headless Chrome may need system libraries; Remotion lists them under [Linux dependencies](https://www.remotion.dev/docs/miscellaneous/linux-dependencies).
 
-**Computer:** 8 GB of memory is comfortable. A graphics card is not needed. `pnpm project render` uses one when it really works and falls back to the CPU otherwise; on an Apple M1 it drew the demo about twice as fast ([platform-support.md](platform-support.md)). For the film scripts (`pnpm render`), try `GL=angle` in `.env`.
+**Computer:** 8 GB of memory is comfortable. A graphics card is not needed. Every render uses one when it really works and falls back to the CPU otherwise; on an Apple M1 it drew the demo about twice as fast ([platform-support.md](platform-support.md)). `ODK_ACCELERATION=cpu` in `.env` always draws on the CPU.
 
 Tested on macOS (Apple silicon) with Node 24.22 and 26.13, pnpm 12.30, FFmpeg 6.1 and 8.1, and Python 3.14, including GPU rendering and VideoToolbox encoding, and in CI on Ubuntu 24.04 with Node 24 and 26. Other platforms, Windows included, have a status in [platform-support.md](platform-support.md) that says exactly what has been run there; CI's platform matrix ([ci.md](ci.md)) collects that evidence.
 

@@ -6,12 +6,13 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type {RenderSettings} from '../config/env.ts';
+import type {Gl, RenderSettings} from '../config/env.ts';
 import {managedDir} from '../config/paths.ts';
 import {ToolError} from '../core/errors.ts';
 import {checkVideo, probe} from '../ffmpeg/probe.ts';
 import {discard, publish, stagingPath} from '../files/output.ts';
 import {QUICK_MS, runSync} from '../process/run.ts';
+import {probeBackend} from './project.ts';
 import {frameRange, type RenderRequest, stillFrame} from './request.ts';
 
 export type CompositionInfo = {id: string; width: number; height: number; seconds: number};
@@ -31,11 +32,28 @@ export const PIECE_ENCODING = {codec: 'h264', crf: 20, x264Preset: 'medium', ima
 /** The number of browser tabs rendering at once: CONCURRENCY, or half the CPU cores. */
 export const defaultConcurrency = (settings: RenderSettings, cpus = os.cpus().length): number => settings.concurrency ?? Math.max(1, cpus >> 1);
 
+/**
+ * Checks whether the browser pnpm render uses (CHROME_PATH, or Remotion's own) gets WebGL on a graphics card with
+ * this GL back end. Downloads Remotion's browser first if it is missing, as a render would.
+ */
+export async function probeFilmScriptGl(settings: RenderSettings, gl: Gl, timeoutMs = 60_000) {
+  const {ensureBrowser} = await import('@remotion/renderer');
+  if (!settings.chromePath) await ensureBrowser();
+  const browser = {
+    source: settings.chromePath ? ('path' as const) : ('remotion' as const),
+    executable: settings.chromePath ?? null,
+    chromeMode: 'headless-shell' as const,
+    version: null,
+    warnings: [],
+  };
+  return probeBackend({browser, gl, timeoutMs});
+}
+
 /** Bundles the film and opens what the request needs. Returns the compositions for `list`, otherwise the files written. */
 export async function renderFilm(
   filmDir: string,
   req: RenderRequest,
-  settings: RenderSettings,
+  settings: RenderSettings & {gl: Gl},
   events: RenderEvents,
 ): Promise<{compositions: CompositionInfo[]; files: string[]}> {
   const {bundle} = await import('@remotion/bundler');

@@ -10,7 +10,8 @@ export type Gl = (typeof GL_VALUES)[number];
 
 export type Env = Record<string, string | undefined>;
 
-export type RenderSettings = {chromePath: string | undefined; gl: Gl; concurrency: number | null; errors: string[]};
+/** `gl`: the GL back end GL asks for, or null when GL is not set (pnpm render then tries the GPU first). */
+export type RenderSettings = {chromePath: string | undefined; gl: Gl | null; concurrency: number | null; errors: string[]};
 
 /** Everything the commands take from the environment. */
 export type Config = {
@@ -71,10 +72,11 @@ export function renderSettings(env: Env): RenderSettings {
   const chromePath = env.CHROME_PATH || undefined;
   if (chromePath && !fs.existsSync(chromePath))
     errors.push(`CHROME_PATH points to ${chromePath}, which does not exist. Fix it or leave it empty to let Remotion download a browser.`);
-  const glText = env.GL || 'swangle';
-  let gl: Gl = 'swangle';
-  if (isGl(glText)) gl = glText;
-  else errors.push(`GL=${glText} is not known. Use one of: ${GL_VALUES.join(', ')}.`);
+  let gl: Gl | null = null;
+  if (env.GL) {
+    if (isGl(env.GL)) gl = env.GL;
+    else errors.push(`GL=${env.GL} is not known. Use one of: ${GL_VALUES.join(', ')}.`);
+  }
   let concurrency: number | null = null;
   if (env.CONCURRENCY) {
     const n = Number(env.CONCURRENCY);
