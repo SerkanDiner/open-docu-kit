@@ -1,9 +1,10 @@
-import React,{useMemo,useLayoutEffect} from 'react';
-import {useCurrentFrame,useVideoConfig,delayRender,continueRender,AbsoluteFill} from 'remotion';
+import React,{useLayoutEffect} from 'react';
+import {useVideoConfig,AbsoluteFill} from 'remotion';
 import {ThreeCanvas} from '@remotion/three';
 import {useThree} from '@react-three/fiber';
-import gsap from 'gsap';
 import * as THREE from 'three';
+import {useGsap,waitForFonts} from '../../../shared/remotion.ts';
+import {clamp} from '../../../shared/timing.ts';
 import '@fontsource-variable/eb-garamond/index.css';
 import '@fontsource-variable/inter/index.css';
 
@@ -12,26 +13,14 @@ export const SANS = "'Inter Variable',sans-serif";
 export const INK = '#f4efe4';
 
 // Wait for the fonts, otherwise the first frames are drawn with a fallback font.
-const fonts = delayRender('fonts');
-Promise.all(['500 80px "EB Garamond Variable"', '500 30px "Inter Variable"'].map((f) => document.fonts.load(f, 'Aa19İığş'))).then(() => continueRender(fonts));
+waitForFonts(['500 80px "EB Garamond Variable"', '500 30px "Inter Variable"'], 'Aa19İığş');
 
-export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export {clamp};
 
 /** GSAP describes the movement, Remotion's frame number is the only clock.
- *  Every frame can therefore be drawn alone, in any order, and looks the same each time. */
-export function useGsap<T extends Record<string, number>>(init: T, build: (tl: gsap.core.Timeline, s: T) => void): T {
-  const f = useCurrentFrame();
-  const {fps} = useVideoConfig();
-  const r = useMemo(() => {
-    const s = {...init};
-    const tl = gsap.timeline({paused: true});
-    build(tl, s);
-    tl.progress(1).progress(0);
-    return {s, tl};
-  }, []);
-  r.tl.seek(f / fps);
-  return {...r.s};
-}
+ *  Every frame can therefore be drawn alone, in any order, and looks the same each time.
+ *  See shared/remotion.ts. */
+export {useGsap};
 
 export function Cam({x, y, z, lx = 0, ly = 0, lz = 0, fov = 35}: {x: number; y: number; z: number; lx?: number; ly?: number; lz?: number; fov?: number}) {
   const {camera, size} = useThree();

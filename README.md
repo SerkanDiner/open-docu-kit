@@ -20,15 +20,15 @@ Every frame above is drawn by code: [Three.js](https://threejs.org) scenes, time
 
 ## Try it in five minutes
 
-You need [Node.js 20+](https://nodejs.org) and FFmpeg. No account, no API key, no graphics card.
+You need [Node.js 20+](https://nodejs.org) and FFmpeg with subtitle support (libass). No account, no API key, no graphics card.
 
 ```bash
-npm install
-npm run doctor     # says what is missing, if anything
+npm ci             # installs the exact versions in package-lock.json
+npm run doctor     # says what is missing, if anything; exits with an error if something needed is missing
 npm run demo       # makes films/starter/out/film.mp4, 8 seconds with music and subtitles
 ```
 
-The first render downloads a headless Chrome.
+The first render downloads a headless Chrome. On macOS, Homebrew's `ffmpeg` has no subtitle support; `brew install ffmpeg-full` has it (`npm run doctor` tells you).
 
 ## Make your own film
 
@@ -45,6 +45,10 @@ cp -r films/starter films/my-film
 
 Read [**the recipe**](docs/RECIPE.md) before you start. It holds what we learned, including the mistakes.
 
+Every command checks its input before it starts the heavy work, and says what is wrong. Renders and the assembled film are written to a temporary file first and replace the old file only when they are complete and checked, so a failed run never destroys a good file. A copy of the starter makes its own demo music with `node scripts/demo-music.mjs my-film`.
+
+For a final export of a film that uses photos, add `--strict-assets` (or set `STRICT_ASSETS=1`): the render then refuses to run while placeholder photos are still in place. Previews keep working with placeholders.
+
 ## Documentation
 
 - [Recipe](docs/RECIPE.md): the method, from the first line to the last check
@@ -53,6 +57,7 @@ Read [**the recipe**](docs/RECIPE.md) before you start. It holds what we learned
 - [The edit file](docs/EDIT-FILE.md): all options of `edit.json`
 - [Türkçe kısa rehber](docs/TURKCE.md)
 - [Credits and licences](CREDITS.md)
+- [Contributing](CONTRIBUTING.md): tests, checks and how the scripts are built
 
 Working with an AI coding agent? [`AGENTS.md`](AGENTS.md) tells it how to work in this repository.
 
@@ -63,6 +68,9 @@ films/starter     small, commented example: start here
 films/yusuf       about 60 scenes: well, caravan, palace, prison, maps, dreams
 films/apple-50    vertical film with photo depth scenes, timeline, word subtitles, NumPy score
 scripts/          render, assemble, contact sheet, Pexels search, doctor
+scripts/lib/      the checked, tested parts those commands share
+shared/           helpers all films use: the GSAP clock, loading, timing
+tests/            unit, FFmpeg integration, Python and render smoke tests
 tools/sculpt.py   people, camels and cows as meshes, from mathematics
 tools/textures.py stone, cracked earth and sand
 tools/voice.py    free offline English narration

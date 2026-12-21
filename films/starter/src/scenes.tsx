@@ -1,5 +1,5 @@
 import React, {useMemo} from 'react';
-import {AbsoluteFill, random, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, random, useCurrentFrame, useVideoConfig} from 'remotion';
 import * as THREE from 'three';
 import {Cam, INK, Rise, SANS, SERIF, Stage, useGsap} from './lib';
 
@@ -61,7 +61,7 @@ export const Night: React.FC = () => {
 
 /** Sentence 2: "Then a hundred small decisions build the rest." */
 export const Build: React.FC = () => {
-  const t = useCurrentFrame() / 30;
+  const t = useCurrentFrame() / useVideoConfig().fps;
   const s = useGsap({a: -0.7, r: 17, black: 1}, (tl, s) => {
     tl.to(s, {black: 0, duration: 0.4}, 0).to(s, {a: 0.35, r: 13, duration: 4, ease: 'sine.inOut'}, 0).to(s, {black: 1, duration: 0.6}, 3.4);
   });

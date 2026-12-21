@@ -1,0 +1,5 @@
+# Third-party photos named in ../photos.json: not ours to publish (see CREDITS.md).
+# setup.mjs writes placeholders under these names; put the originals here yourself.
+/PLACEHOLDERS
+/karnak.jpg
+/karnakd.png

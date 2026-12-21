@@ -5,7 +5,9 @@
   "license": "MIT",
   "type": "module",
   "private": true,
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "postinstall": "node scripts/setup.mjs",
     "doctor": "node scripts/doctor.mjs",
@@ -13,7 +15,16 @@
     "assemble": "node scripts/assemble.mjs",
     "pexels": "node scripts/pexels.mjs",
     "sheet": "node scripts/sheet.mjs",
-    "demo": "node scripts/demo-music.mjs && node scripts/render.mjs starter vid film main 0 8 && node scripts/assemble.mjs films/starter/edit.json"
+    "demo": "node scripts/demo-music.mjs && node scripts/render.mjs starter vid film main 0 8 && node scripts/assemble.mjs films/starter/edit.json",
+    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "test:integration": "node --test --test-concurrency=2 \"tests/integration/*.test.mjs\"",
+    "test:python": "python3 -m unittest discover -s tests/python",
+    "test:smoke": "node tests/smoke/starter.mjs",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.legacy.json",
+    "lint": "tsc -p tsconfig.scripts.json",
+    "format": "prettier --write \"scripts/lib/**/*.mjs\" \"scripts/{assemble,doctor,env,pexels,render,setup,sheet}.mjs\" \"shared/**/*.ts\" \"tests/**/*.mjs\" \".github/**/*.yml\"",
+    "format:check": "prettier --check \"scripts/lib/**/*.mjs\" \"scripts/{assemble,doctor,env,pexels,render,setup,sheet}.mjs\" \"shared/**/*.ts\" \"tests/**/*.mjs\" \".github/**/*.yml\"",
+    "check": "npm run lint && npm run typecheck && npm run format:check && npm test"
   },
   "dependencies": {
     "@fontsource-variable/eb-garamond": "5.3.1",
@@ -30,5 +41,11 @@
     "remotion": "4.0.550",
     "three": "0.187.0"
   },
-  "devDependencies": { "@types/react": "^19.3.4", "@types/three": "^0.187.0", "typescript": "^7.1.2" }
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/three": "^0.187.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2"
+  }
 }

@@ -1,0 +1,22 @@
+# Third-party photos named in ../photos.json: not ours to publish (see CREDITS.md).
+# setup.mjs writes placeholders under these names; put the originals here yourself.
+/PLACEHOLDERS
+/badge.jpg
+/board.jpg
+/garage.png
+/door.jpg
+/sky.jpg
+/a2.png
+/a2d.png
+/mac.png
+/macd.png
+/next.png
+/nextd.png
+/imac.png
+/imacd.png
+/ipod.png
+/ipodd.png
+/iphone.jpg
+/iphoned.png
+/park.jpg
+/parkd.png

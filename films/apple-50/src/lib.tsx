@@ -1,6 +1,7 @@
-import React,{useMemo,useEffect,useState,useLayoutEffect} from 'react';
-import {useCurrentFrame,useVideoConfig,staticFile,delayRender,continueRender,Img,AbsoluteFill} from 'remotion';
-import gsap from 'gsap';
+import React,{useLayoutEffect} from 'react';
+import {useCurrentFrame,staticFile,Img,AbsoluteFill} from 'remotion';
+import {useGsap,useLoaded,waitForFonts} from '../../../shared/remotion.ts';
+import {clamp} from '../../../shared/timing.ts';
 import * as THREE from 'three';
 import {useThree} from '@react-three/fiber';
 import '@fontsource-variable/eb-garamond/index.css';
@@ -10,27 +11,16 @@ import {SUBS} from './subs';
 export const SERIF="'EB Garamond Variable',serif", SANS="'Inter Variable',sans-serif";
 export const INK='#f4efe4', DIM='rgba(244,239,228,.72)';
 export const STRIPES=['#5fb648','#f9b927','#f37c20','#df3a3d','#963d97','#1a9edc'];
-const fh=delayRender('fonts');
-Promise.all(['500 80px "EB Garamond Variable"','600 80px "EB Garamond Variable"','500 30px "Inter Variable"','800 60px "Montserrat Variable"'].map(f=>document.fonts.load(f,'19İığşü6$'))).then(()=>continueRender(fh));
-/* GSAP drives every value; Remotion's frame number is the only clock */
-export function useGsap<T extends Record<string,number>>(init:T,build:(tl:gsap.core.Timeline,s:T)=>void):T{
-  const f=useCurrentFrame();const {fps}=useVideoConfig();
-  const r=useMemo(()=>{const s={...init};const tl=gsap.timeline({paused:true});build(tl,s);tl.progress(1).progress(0);return {s,tl}},[]);
-  r.tl.seek(f/fps);return {...r.s};
-}
-const cache:Record<string,Promise<any>>={};
-export function useLoaded<T>(key:string,load:()=>Promise<T>):T|null{
-  const [v,setV]=useState<T|null>(null);const [h]=useState(()=>delayRender(key,{timeoutInMilliseconds:110000}));
-  useEffect(()=>{(cache[key]??=load()).then((x:T)=>{setV(x);requestAnimationFrame(()=>continueRender(h))})},[]);
-  return v;
-}
+waitForFonts(['500 80px "EB Garamond Variable"','600 80px "EB Garamond Variable"','500 30px "Inter Variable"','800 60px "Montserrat Variable"'],'19İığşü6$');
+/* GSAP drives every value; Remotion's frame number is the only clock (shared/remotion.ts) */
+export {useGsap,useLoaded};
 export const tex=(n:string)=>new THREE.TextureLoader().loadAsync(staticFile(n)).then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;return t});
 export function Cam({x,y,z,lx=0,ly=0,lz=0,fov=35,roll=0,upz=false,k=1,sh=0}:any){
   const {camera,size}=useThree();
   useLayoutEffect(()=>{const c=camera as THREE.PerspectiveCamera;c.fov=fov;c.near=.02;c.far=400;c.aspect=size.width/size.height;c.position.set(x,y,z);upz?c.up.set(0,0,1):c.up.set(Math.sin(roll),Math.cos(roll),0);c.lookAt(lx,ly,lz);c.zoom=k;c.setViewOffset(size.width,size.height,0,sh,size.width,size.height);c.updateProjectionMatrix();});
   return null;
 }
-export const clamp=(v:number,a=0,b=1)=>Math.min(b,Math.max(a,v));
+export {clamp};
 export const Rise:React.FC<{p:number;children:any;style?:any}>=({p,children,style})=>
   <div style={style}><div style={{overflow:'hidden',padding:'14px 12px 60px',margin:'-14px -12px -60px'}}><div style={{transform:`translateY(calc(${(1-p)*100}% + ${(1-p)*80}px))`}}>{children}</div></div></div>;
 export const Credit:React.FC<{o?:number;children:any}>=({o=1,children})=>

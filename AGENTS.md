@@ -13,3 +13,6 @@ Working order: sources → script → narration with word times → shot list (o
 - Note the source, maker and licence of every picture, clip and sound.
 - Do not commit stock clips, narration, model files or `.env`.
 - You cannot hear the result. Say so, and name the seconds the user should listen to.
+- For a final export, render with `--strict-assets` so placeholder photos are refused.
+
+When you change the scripts or `shared/`, run `npm run check` (lint, types, format, unit tests) and, with FFmpeg installed, `npm run test:integration`. See `CONTRIBUTING.md`. Do not weaken a check or a test to make it pass.

@@ -1,0 +1,21 @@
+{
+  // Strict type check for the shared helpers and the starter film (npm run typecheck).
+  // The showcase films are checked separately and less strictly: tsconfig.legacy.json.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "noFallthroughCasesInSwitch": true,
+    "types": []
+  },
+  "include": ["shared/**/*.ts", "films/starter/src/**/*.ts", "films/starter/src/**/*.tsx"]
+}
