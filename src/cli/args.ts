@@ -5,14 +5,17 @@ export type ParsedArgs = {positional: string[]; flags: Set<string>; values: Map<
 
 /**
  * Splits `--name` and `--name value` options from positional arguments. `flags` take no value; `values` take
- * the next argument (or `--name=value`). A bare `--` ends the options: everything after it is positional,
- * so `pnpm render -- FILM list` and `pnpm render FILM list` mean the same.
+ * the next argument (or `--name=value`).
+ *
+ * pnpm passes a `--` typed after the script name on to the script (npm removed it). A leading `--` is
+ * therefore ignored, so `pnpm run doctor -- --strict-assets` still sets the flag and `pnpm render -- FILM list`
+ * means the same as `pnpm render FILM list`. A `--` later on ends the options: everything after it is positional.
  */
 export function parseArgs(argv: string[], {flags = [], values = []}: {flags?: string[]; values?: string[]} = {}): ParsedArgs {
   const positional: string[] = [];
   const seen = new Set<string>();
   const vals = new Map<string, string>();
-  for (let i = 0; i < argv.length; i++) {
+  for (let i = argv[0] === '--' ? 1 : 0; i < argv.length; i++) {
     const a = argv[i] ?? '';
     if (a === '--') {
       positional.push(...argv.slice(i + 1));

@@ -32,7 +32,11 @@ December 2026. Branch `architecture-foundation`, based on `main` at aedb9ef (aft
 | `setup.mjs` found `maplibre-gl` by a fixed path under `node_modules/` | Fragile under other linkers or a different install root | Found by module resolution (`import.meta.resolve`) | `setup-config.test.ts` |
 | Doctor did not check the map worker files | A stale or missing worker (after a `maplibre-gl` update without setup) was only found by a failed render | New required check for films that import `maplibre-gl`, with the fix in the hint | `setup-config.test.ts` |
 | Node version minimum stated in two places, differently | Node 20–22.17 users got a syntax error from the tests | One check in `scripts/start.mjs` (before any TypeScript is loaded) and one in doctor | `assets-doctor.test.ts`, manual run on a faked 22.17 |
-| `--` passed through by pnpm was read as an argument | `pnpm render -- FILM list` would fail after the switch | `parseArgs` treats a bare `--` as the end of options | `setup-config.test.ts` |
+| `--` passed through by pnpm was read as an argument | `pnpm render -- FILM list` and `pnpm run doctor -- --strict-assets` would misbehave after the switch | `parseArgs` ignores a leading `--` (what npm used to remove); a later `--` ends the options | `setup-config.test.ts` |
+| Found in review: the first version of the `--` rule made `pnpm run doctor -- --strict-assets` silently non-strict (exit 0) | A final-export check that passes when it should fail | Leading `--` ignored, as above | `setup-config.test.ts` |
+| Found in review: doctor threw a stack trace when the installed maplibre-gl lacked a file a film still had a copy of | Diagnostic tool crashes instead of reporting | Missing files on either side count as a difference | `setup-config.test.ts` |
+| Found in review: map detection only looked at files directly in `src/` and only at `from 'maplibre-gl'` | A film with its map in a subfolder or loaded with `import()` got no check | Recursive scan, all import forms | `setup-config.test.ts` |
+| Found in review: Node 23.0–23.5 passed the version check but cannot run TypeScript without a flag | `ERR_UNKNOWN_FILE_EXTENSION` instead of a clear message | 23.x needs 23.6+ | `assets-doctor.test.ts` |
 | `tests/helpers` `probeFile` returned an object without a video stream silently | A test of a broken file could fail with an unrelated error | It throws, naming the file | used by the integration tests |
 
 ## Files
@@ -70,16 +74,18 @@ Apple M1, macOS 26.5, pnpm 12.30.1.
 |---|---|---|---|
 | Biome (`biome check`) | clean | — | — |
 | Types (`tsc`, three projects) | clean | — | — |
-| Unit (Vitest) | 91 passed | 91 passed | 91 passed |
+| Unit (Vitest) | 94 passed | 91 passed (before the review fixes) | 91 passed (before the review fixes) |
 | Integration, FFmpeg 6.1.4 with libass, `REQUIRE_FFMPEG=1 REQUIRE_LIBASS=1` | 13 passed, 1 skipped (Windows-only) | 13 + 1 | 13 + 1 |
 | Integration, FFmpeg 8.1 without libass | 12 passed, 2 skipped (subtitles, Windows) | — | — |
 | Python (`unittest`) | 11 passed | — | — |
 | Smoke (`pnpm test:smoke`, FFmpeg 6.1.4) | 8 of 8 steps, 76 s | — | — |
 | `pnpm run doctor` | exit 0 | exit 0 | exit 0 |
 
-Before the change: 80 unit and 14 integration tests on `node:test`. All 80 were ported with the same assertions. One test's input changed on purpose: the doctor's "current Node.js" case used 22.1.0, which is now below the minimum; it uses 22.18.0, and new assertions check that 22.17.1 fails and 26.0.0 passes. The 11 new unit tests cover module boundaries, import cycles, environment access, thin scripts, MapLibre setup and doctor checks, settings, and `--`.
+Before the change: 80 unit and 14 integration tests on `node:test`. All 80 were ported with the same assertions. One test's input changed on purpose: the doctor's "current Node.js" case used 22.1.0, which is now below the minimum; it uses 22.18.0, and new assertions check that 22.17.1 fails and 26.0.0 passes. The 14 new unit tests cover module boundaries, import cycles, environment access, thin scripts, MapLibre setup and doctor checks, settings, `--`, and the review findings below. The other Node versions are covered by CI after the fixes.
 
 CI results are on the pull request.
+
+An independent review of the whole diff (by a separate agent, given the code and not this report) found the four bugs marked "found in review" above, all fixed with tests. It also noted three small behaviour changes that are kept: `sheet` refuses a video name that starts with `--` and checks its numbers before the file; `demo-music` refuses a second argument instead of ignoring it; `assemble` and `sheet` now also load `.env`. Exit codes are unchanged.
 
 ## Benchmarks
 
@@ -114,13 +120,13 @@ Reading: rendering and assembly are dominated by Chrome and FFmpeg, so the chang
 
 | | Status |
 |---|---|
-| Commands, arguments, output paths | unchanged; `pnpm render FILM …` and `pnpm render -- FILM …` both work |
+| Commands, arguments, output paths | unchanged; `pnpm render FILM …` and `pnpm render -- FILM …` both work, and so does `pnpm run doctor -- --strict-assets` |
 | `node scripts/<command>.mjs …` | unchanged |
 | `npm run …` | works once dependencies are installed by pnpm; `npm install` is no longer supported (no `package-lock.json`) |
-| Node.js | 22.18+ (was 20+ in `engines`); 22, 24, 26 tested locally and in CI |
+| Node.js | 22.18+ or 23.6+ (was 20+ in `engines`); 22, 24, 26 tested locally and in CI |
 | Linux | CI (Ubuntu 24.04), including FFmpeg and real renders |
 | macOS | locally (Apple silicon) and in CI (unit tests) |
-| Windows | **not verified.** CI runs the unit tests there without blocking. Known open points: tests that use POSIX signals or symlinks skip themselves; FFmpeg's subtitle filter path quoting is handled by copying the subtitle file under a plain name, which should work, but has not been run |
+| Windows | **not verified.** CI runs the unit tests there without blocking. First run (windows-2025, Node 26): 84 passed, 4 skipped (POSIX signals, symlinks), 3 failed: two tests that parse committed text files (`.gitignore`, the example in `docs/EDIT-FILE.md`) see Windows line endings from the checkout, and one assembly-graph expectation differs (likely path separators). FFmpeg and rendering have not been run on Windows |
 | Showcase films | not edited; all films bundle and list their compositions under pnpm (smoke test) |
 
 ## Deferred

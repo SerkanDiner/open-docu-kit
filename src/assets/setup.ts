@@ -22,18 +22,25 @@ export function maplibreDist(): string | null {
   }
 }
 
-/** True when a film's code imports maplibre-gl, so its public/ folder needs the worker files. */
+/** An import of maplibre-gl: `from 'maplibre-gl'`, `import 'maplibre-gl'` or `import('maplibre-gl')`. */
+const MAPLIBRE_IMPORT = /(?:from\s*|import\s*\(?\s*)['"]maplibre-gl['"]/;
+
+/** True when a film's code (any .ts/.tsx/.js/.jsx file under src/) imports maplibre-gl, so its public/ folder needs the worker files. */
 export function usesMaplibre(filmDir: string): boolean {
   const src = path.join(filmDir, 'src');
   if (!fs.existsSync(src)) return false;
   return fs
-    .readdirSync(src)
-    .filter((n) => /\.(ts|tsx)$/.test(n))
-    .some((n) => /from\s+['"]maplibre-gl['"]/.test(fs.readFileSync(path.join(src, n), 'utf8')));
+    .readdirSync(src, {recursive: true, encoding: 'utf8'})
+    .filter((n) => /\.(ts|tsx|js|jsx|mjs)$/.test(n))
+    .some((n) => {
+      const f = path.join(src, n);
+      return fs.statSync(f).isFile() && MAPLIBRE_IMPORT.test(fs.readFileSync(f, 'utf8'));
+    });
 }
 
+/** True when both files exist and have the same bytes. A missing file on either side is a difference, not an error. */
 export const sameFile = (a: string, b: string): boolean =>
-  fs.existsSync(b) && fs.statSync(a).size === fs.statSync(b).size && fs.readFileSync(a).equals(fs.readFileSync(b));
+  fs.existsSync(a) && fs.existsSync(b) && fs.statSync(a).size === fs.statSync(b).size && fs.readFileSync(a).equals(fs.readFileSync(b));
 
 /** Which MapLibre files in a film's public/ folder are missing or differ from the installed maplibre-gl. */
 export function staleMaplibreFiles(filmDir: string, dist: string): string[] {
@@ -48,7 +55,8 @@ export function setupFilms(root: string, {dist = maplibreDist()}: {dist?: string
   const problems: string[] = [];
   const films: FilmSetup[] = [];
   const missingWorker = dist === null ? MAPLIBRE_FILES : MAPLIBRE_FILES.filter((n) => !fs.existsSync(path.join(dist, n)));
-  if (missingWorker.length)
+  const anyMap = listFilms(root).some((film) => usesMaplibre(path.join(root, 'films', film)));
+  if (missingWorker.length && anyMap)
     problems.push(`maplibre-gl is not installed or has no ${missingWorker.join(', ')}; films with maps cannot render. Run: pnpm install`);
   for (const film of listFilms(root)) {
     const dir = path.join(root, 'films', film);

@@ -186,6 +186,9 @@ test('T11 doctor: a required tool missing → exit 1 with a remedy', () => {
   // 22.17 cannot run the TypeScript files without a build step.
   assert.equal(doctorExitCode(collectChecks({...base, nodeVersion: '22.17.1', root, runner: fakeRunner(goodTools)})), 1);
   assert.equal(doctorExitCode(collectChecks({...base, nodeVersion: '26.0.0', root, runner: fakeRunner(goodTools)})), 0);
+  // 23.0 to 23.5 need a flag to run TypeScript; 23.6 does not.
+  assert.equal(doctorExitCode(collectChecks({...base, nodeVersion: '23.5.0', root, runner: fakeRunner(goodTools)})), 1);
+  assert.equal(doctorExitCode(collectChecks({...base, nodeVersion: '23.6.0', root, runner: fakeRunner(goodTools)})), 0);
   assert.equal(doctorExitCode(collectChecks({...base, root: tmpDir(), runner: fakeRunner(goodTools)})), 1, 'packages missing');
   assert.equal(doctorExitCode(collectChecks({...base, env: {GL: 'opengl'}, root, runner: fakeRunner(goodTools)})), 1, 'bad GL');
 });

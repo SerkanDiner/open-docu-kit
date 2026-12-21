@@ -10,7 +10,7 @@ voices-*.bin
 .DS_Store
 # made by setup.mjs (copy of films/yusuf/public/land10.json)
 films/apple-50/public/land10.json
-# made by npm run pexels
+# made by pnpm pexels
 pexels-results.html
 # temporary files of the scripts (removed automatically; left only after a hard kill)
 .*.partial.*

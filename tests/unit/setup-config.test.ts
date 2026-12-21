@@ -81,12 +81,38 @@ test('settings are read in one place; the key is kept but never part of an error
   assert.equal(readConfig({PEXELS_API_KEY: ''}).pexelsKey, undefined);
 });
 
-test('a bare -- ends the options (pnpm passes it through: pnpm render -- FILM list)', () => {
+test('a leading -- (passed on by pnpm) is ignored; a later -- ends the options', () => {
   assert.deepEqual(parseArgs(['--', 'starter', 'list']).positional, ['starter', 'list']);
+  // pnpm run doctor -- --strict-assets: the flag must still count (it was silently dropped once).
+  assert.ok(parseArgs(['--', '--strict-assets'], {flags: ['strict-assets']}).flags.has('strict-assets'));
+  assert.deepEqual(parseArgs(['--', 'camel', '--portrait'], {flags: ['portrait']}).positional, ['camel']);
   const r = parseArgs(['--strict-assets', '--', '--not-an-option'], {flags: ['strict-assets']});
   assert.ok(r.flags.has('strict-assets'));
   assert.deepEqual(r.positional, ['--not-an-option']);
   // The scripts accept both forms.
   assert.equal(runScript('render.mjs', ['--', 'nope', 'list']).status, 1);
   assert.match(runScript('render.mjs', ['--', 'nope', 'list']).stderr, /Unknown film "nope"/);
+  assert.match(runScript('doctor.mjs', ['--', '--no-such-flag']).stderr, /Unknown option --no-such-flag/);
+});
+
+test('map detection finds imports in nested folders and dynamic imports', () => {
+  const {root} = repo();
+  fs.mkdirSync(path.join(root, 'films/nested/src/scenes'), {recursive: true});
+  fs.writeFileSync(path.join(root, 'films/nested/src/scenes/Map.tsx'), "const m = await import('maplibre-gl');\n");
+  assert.equal(usesMaplibre(path.join(root, 'films/nested')), true);
+  assert.equal(usesMaplibre(path.join(root, 'films/plain')), false);
+});
+
+test('doctor reports, not crashes, when the installed maplibre-gl lacks a file a film still has', () => {
+  const {root, dist} = repo();
+  setupFilms(root, {dist});
+  fs.rmSync(path.join(dist, MAPLIBRE_FILES[1] ?? ''));
+  const map = collectChecks({root, env: {}, nodeVersion: '24.0.0', totalMem: 16e9, cpus: 8, maplibre: dist}).find((c) => c.group === 'films/map');
+  assert.equal(map?.ok, false);
+});
+
+test('setup only warns about a missing maplibre-gl when a film uses maps', () => {
+  const root = tmpDir();
+  fs.mkdirSync(path.join(root, 'films/plain/src'), {recursive: true});
+  assert.deepEqual(setupFilms(root, {dist: null}).problems, []);
 });

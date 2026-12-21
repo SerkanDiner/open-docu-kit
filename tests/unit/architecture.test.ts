@@ -29,7 +29,9 @@ const files = (dir: string): string[] =>
     .flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : e.name.endsWith('.ts') ? [path.join(dir, e.name)] : []));
 const moduleOf = (file: string) => path.relative(SRC, file).split(path.sep)[0] ?? '';
 /** Every static and dynamic import specifier in a file. */
-const importsOf = (text: string) => [...text.matchAll(/(?:from\s+|import\s*\(\s*)'([^']+)'/g)].map((m) => m[1] ?? '');
+/** The code without block comments and whole-line comments, so an import named in documentation does not count. */
+const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+const importsOf = (text: string) => [...code(text).matchAll(/(?:from\s+|import\s*\(\s*)'([^']+)'/g)].map((m) => m[1] ?? '');
 
 const sources = files(SRC).map((file) => ({file, module: moduleOf(file), text: fs.readFileSync(file, 'utf8')}));
 

@@ -3,7 +3,8 @@
 const MIN_MAJOR = 22;
 const MIN_MINOR = 18;
 const [major = 0, minor = 0] = process.versions.node.split('.').map(Number);
-if (major < MIN_MAJOR || (major === MIN_MAJOR && minor < MIN_MINOR)) {
+// Type stripping without a flag: 22.18+, 23.6+ and every later major (not 23.0 to 23.5).
+if (major < MIN_MAJOR || (major === MIN_MAJOR && minor < MIN_MINOR) || (major === 23 && minor < 6)) {
   console.error(`Open Docu Kit needs Node.js ${MIN_MAJOR}.${MIN_MINOR} or newer; this is ${process.versions.node}. See .nvmrc and README.md.`);
   process.exit(1);
 }

@@ -40,6 +40,13 @@ export function versionAtLeast(version: string, [major, minor]: readonly [number
   return a > major || (a === major && b >= minor);
 }
 
+/**
+ * True when this Node.js runs TypeScript without a flag: 22.18+ or 23.6+ (type stripping was unflagged in
+ * 23.6 and back-ported to 22.18), and every later major.
+ */
+export const nodeSupported = (version: string): boolean =>
+  versionAtLeast(version, [24, 0]) || versionAtLeast(version, [23, 6]) || (version.split('.')[0] === '22' && versionAtLeast(version, MIN_NODE));
+
 export type DoctorContext = {
   root: string;
   env: Env;
@@ -75,13 +82,7 @@ export function collectChecks({
   };
 
   // Required for every command
-  add(
-    'required',
-    'everything',
-    versionAtLeast(nodeVersion, MIN_NODE),
-    `Node.js ${nodeVersion}`,
-    `Install Node ${MIN_NODE.join('.')} or newer: https://nodejs.org`,
-  );
+  add('required', 'everything', nodeSupported(nodeVersion), `Node.js ${nodeVersion}`, `Install Node ${MIN_NODE.join('.')} or newer: https://nodejs.org`);
   const packagesOk = ['remotion', '@remotion/renderer', '@remotion/bundler'].every((p) => fs.existsSync(path.join(root, 'node_modules', p, 'package.json')));
   add('required', 'everything', packagesOk, 'Installed packages', 'Run: pnpm install');
 
