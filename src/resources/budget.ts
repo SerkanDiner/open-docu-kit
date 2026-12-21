@@ -103,18 +103,23 @@ const gb2 = (n: number) => `${(n / 1024 ** 3).toFixed(2)} GB`;
 
 /**
  * Concurrency = the smallest of: half the usable CPUs (the browser and the encoder need the rest), what the
- * memory budget allows, and the user's cap. An explicit request above the CPU limit is refused; above the
+ * memory budget allows, and the user's cap. A CPU budget (--cpu-budget) lowers the usable CPUs first. An explicit request above the CPU limit is refused; above the
  * memory estimate it is allowed with a warning (the estimate is approximate). When even one tab does not
  * fit, the render is refused instead of risking the machine.
  */
-export function decideConcurrency(info: SystemInfo, o: {requested?: number | null; memoryBudget?: number | null; model?: typeof MEMORY_MODEL} = {}): Decision {
+export function decideConcurrency(
+  info: SystemInfo,
+  o: {requested?: number | null; memoryBudget?: number | null; cpuBudget?: number | null; model?: typeof MEMORY_MODEL} = {},
+): Decision {
   const model = o.model ?? MEMORY_MODEL;
   const reasons: string[] = [];
   const warnings: string[] = [];
-  const usableCpus = Math.max(1, Math.floor(Math.min(info.cpus, info.cgroupCpus ?? Number.POSITIVE_INFINITY)));
+  if (o.cpuBudget != null && (!Number.isInteger(o.cpuBudget) || o.cpuBudget < 1)) throw new ToolError('--cpu-budget must be a whole number of at least 1.');
+  const machine = Math.max(1, Math.floor(Math.min(info.cpus, info.cgroupCpus ?? Number.POSITIVE_INFINITY)));
+  const usableCpus = Math.min(machine, o.cpuBudget ?? machine);
   const cpuSafe = Math.max(1, Math.floor(usableCpus / 2));
   reasons.push(
-    `${usableCpus} usable CPU${usableCpus === 1 ? '' : 's'}${info.cgroupCpus !== null ? ` (container quota ${info.cgroupCpus})` : ''} → at most ${cpuSafe}`,
+    `${usableCpus} usable CPU${usableCpus === 1 ? '' : 's'}${info.cgroupCpus !== null ? ` (container quota ${info.cgroupCpus})` : ''}${o.cpuBudget != null && o.cpuBudget < machine ? ` (CPU budget ${o.cpuBudget} of ${machine})` : ''} → at most ${cpuSafe}`,
   );
 
   let available = info.availableMemory;

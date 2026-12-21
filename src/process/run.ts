@@ -1,6 +1,7 @@
 // Running other programs (FFmpeg, ffprobe, Python, …) and turning every way they can fail into a clear message.
 // These helpers never exit the process; the CLI decides that.
 import {spawn, spawnSync} from 'node:child_process';
+import {toolLabel, toolPath} from './tools.ts';
 
 export type RunResult = {
   /** true only for a normal exit with status 0 */
@@ -45,9 +46,12 @@ export function describeFailure(
   return null;
 }
 
-/** Runs a program and waits for it, capturing its output. For short calls such as ffprobe. */
+/**
+ * Runs a program and waits for it, capturing its output. For short calls such as ffprobe. "ffmpeg" and
+ * "ffprobe" start their override when one is set (tools.ts).
+ */
 export const runSync: RunSync = (command, args, options = {}) => {
-  const r = spawnSync(command, args, {
+  const r = spawnSync(toolPath(command), args, {
     cwd: options.cwd,
     encoding: 'utf8',
     timeout: options.timeoutMs,
@@ -55,7 +59,7 @@ export const runSync: RunSync = (command, args, options = {}) => {
     windowsHide: true,
   });
   const result = {status: r.status, signal: r.signal, error: r.error};
-  const problem = describeFailure(command, result, options.timeoutMs);
+  const problem = describeFailure(toolLabel(command), result, options.timeoutMs);
   return {...result, ok: problem === null, stdout: r.stdout ?? '', stderr: r.stderr ?? '', problem};
 };
 
@@ -68,12 +72,14 @@ const KILL_GRACE_MS = 10_000;
 /**
  * Runs a program asynchronously. With `inherit`, its output goes straight to the terminal (FFmpeg progress).
  * If this Node process receives SIGINT or SIGTERM while waiting, the child is stopped too. With `timeoutMs`,
- * a child still running after that time gets SIGTERM, and SIGKILL 10 s later if it has not exited.
+ * a child still running after that time gets SIGTERM, and SIGKILL 10 s later if it has not exited. With `group`
+ * (POSIX), the child runs in its own process group and a timeout kills the whole group at once, so programs it
+ * started do not outlive it (for programs not known to behave, such as a browser given by the user).
  */
 export function run(
   command: string,
   args: string[],
-  options: {cwd?: string; inherit?: boolean; timeoutMs?: number; env?: NodeJS.ProcessEnv} = {},
+  options: {cwd?: string; inherit?: boolean; timeoutMs?: number; env?: NodeJS.ProcessEnv; group?: boolean} = {},
 ): Promise<RunResult> {
   return new Promise((resolve) => {
     let stdout = '';
@@ -82,24 +88,36 @@ export function run(
     let settled = false;
     let interrupted: NodeJS.Signals | null = null;
     let timedOut = false;
-    const child = spawn(command, args, {
+    const label = toolLabel(command);
+    const group = options.group === true && process.platform !== 'win32';
+    const child = spawn(toolPath(command), args, {
       cwd: options.cwd,
       env: options.env,
       stdio: options.inherit ? 'inherit' : ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
+      detached: group,
     });
+    const killGroup = () => {
+      try {
+        if (child.pid !== undefined) process.kill(-child.pid, 'SIGKILL');
+      } catch {
+        // already gone
+      }
+    };
     let killTimer: NodeJS.Timeout | undefined;
     const timer =
       options.timeoutMs === undefined
         ? undefined
         : setTimeout(() => {
             timedOut = true;
+            if (group) return killGroup();
             child.kill('SIGTERM');
             killTimer = setTimeout(() => child.kill('SIGKILL'), KILL_GRACE_MS);
           }, options.timeoutMs);
     const forward = (sig: NodeJS.Signals) => {
       interrupted = sig;
-      if (!child.killed) child.kill(sig);
+      if (group) killGroup();
+      else if (!child.killed) child.kill(sig);
     };
     active++;
     process.on('SIGINT', forward);
@@ -115,10 +133,10 @@ export function run(
       const result = {status, signal, error};
       // FFmpeg exits with 255 when it is interrupted; say what really happened.
       const problem = timedOut
-        ? `${command} did not finish within ${Math.round((options.timeoutMs ?? 0) / 1000)} s and was stopped.`
+        ? `${label} did not finish within ${Math.round((options.timeoutMs ?? 0) / 1000)} s and was stopped.`
         : interrupted
-          ? `${command} was interrupted (${interrupted}).`
-          : describeFailure(command, result);
+          ? `${label} was interrupted (${interrupted}).`
+          : describeFailure(label, result);
       resolve({...result, ok: problem === null, stdout, stderr, problem});
     };
     child.stdout?.setEncoding('utf8').on('data', (d: string) => {

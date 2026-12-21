@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {describe, onTestFinished, test} from 'vitest';
 import {readCheckpoint, runDir} from '../../src/checkpoint/run-state.ts';
+import {resolveEngine} from '../../src/config/engine.ts';
 import {ToolError} from '../../src/core/errors.ts';
 import {joinUnits} from '../../src/ffmpeg/join.ts';
 import {probe} from '../../src/ffmpeg/probe.ts';
@@ -225,12 +226,18 @@ describe.skipIf(ffmpegSkip)('project pipeline', () => {
     const dir = tmpDir();
     const calls: [number, number][] = [];
     const concurrency: number[] = [];
-    const s = await renderProject(options(makeProject(dir), tmpDir(), {noCache: true, concurrency: 4}), fakeDeps({calls, concurrency, crashOnceAt: 20}));
+    const s = await renderProject(
+      options(makeProject(dir), tmpDir(), {noCache: true, engine: resolveEngine({env: {ODK_ACCELERATION: 'cpu', CONCURRENCY: '4'}})}),
+      fakeDeps({calls, concurrency, crashOnceAt: 20}),
+    );
     assert.deepEqual(concurrency, [4, 4, 2, 2]);
     assert.equal(s.retries.length, 1);
     assert.match(s.retries[0] ?? '', /Page crashed.*concurrency 2 instead of 4/);
     await assert.rejects(
-      renderProject(options(makeProject(tmpDir()), tmpDir(), {noCache: true, concurrency: 4}), fakeDeps({calls: [], failAt: 20})),
+      renderProject(
+        options(makeProject(tmpDir()), tmpDir(), {noCache: true, engine: resolveEngine({env: {ODK_ACCELERATION: 'cpu', CONCURRENCY: '4'}})}),
+        fakeDeps({calls: [], failAt: 20}),
+      ),
       /simulated renderer failure/,
     );
   });

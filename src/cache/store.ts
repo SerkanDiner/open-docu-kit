@@ -15,6 +15,7 @@ import path from 'node:path';
 import {messageOf} from '../core/errors.ts';
 import {sha256File} from '../core/hash.ts';
 import {acquireLock} from '../files/lock.ts';
+import {removePath} from '../files/remove.ts';
 
 export const STORE_VERSION = 'v1';
 export const KEY = /^[0-9a-f]{64}$/;
@@ -79,7 +80,7 @@ export function openCache(
       fs.writeFileSync(path.join(to, 'reason.txt'), `${why}\n`);
     } catch {
       // The quarantine folder can vanish under a concurrent prune: the damaged entry must go either way.
-      fs.rmSync(fs.existsSync(dir) ? dir : to, {recursive: true, force: true});
+      removePath(fs.existsSync(dir) ? dir : to);
     }
   }
 
@@ -163,7 +164,7 @@ export function openCache(
       } catch (e) {
         return {stored: false, reason: `could not write the cache entry: ${messageOf(e)}`};
       } finally {
-        fs.rmSync(staging, {recursive: true, force: true});
+        removePath(staging);
         lock.release();
       }
     },
@@ -227,13 +228,13 @@ export function openCache(
             continue;
           }
           try {
-            fs.rmSync(entryDir(e.key), {recursive: true, force: true});
+            removePath(entryDir(e.key));
             removed.push(e.key);
           } finally {
             lock.release();
           }
         }
-        if (fs.existsSync(quarantineDir)) fs.rmSync(quarantineDir, {recursive: true, force: true});
+        removePath(quarantineDir);
       }
       return {candidates: chosen, removed, skipped, bytesBefore: st.bytes, quarantineBytes: st.quarantineBytes};
     },

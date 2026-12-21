@@ -3,10 +3,12 @@
 // files, and the result is encoded once. Pure: builds the arguments; joinUnits runs them.
 import fs from 'node:fs';
 import path from 'node:path';
+import type {H264Encoder} from '../config/engine.ts';
 import {ToolError} from '../core/errors.ts';
 import {sha256File} from '../core/hash.ts';
 import {discard, publish, stagingPath} from '../files/output.ts';
 import {QUICK_MS, run, runSync, tail} from '../process/run.ts';
+import {encoderArgs} from './encoders.ts';
 import {checkVideo, type Probe, probe, videoStreams} from './probe.ts';
 
 export const SAMPLE_RATE = 48000;
@@ -46,8 +48,11 @@ export function planJoin(o: {
   sounds: JoinSound[];
   preset: string;
   crf: number;
+  /** libx264 unless another encoder was chosen (encoders.ts). */
+  encoder?: H264Encoder;
   output: string;
 }): JoinPlan {
+  const video = encoderArgs(o.encoder ?? 'libx264', {preset: o.preset, crf: o.crf});
   if (!o.units.length) throw new Error('planJoin: no units');
   const total = frameToSample(o.totalFrames, o.fps);
   const filter: string[] = [];
@@ -87,6 +92,7 @@ export function planJoin(o: {
     'error',
     '-nostdin',
     '-y',
+    ...video.before,
     ...inputs,
     ...(filter.length ? ['-filter_complex', filter.join(';')] : []),
     '-map',
@@ -94,14 +100,8 @@ export function planJoin(o: {
     ...(audio ? ['-map', audio, '-c:a', 'aac', '-b:a', '256k', '-ar', String(SAMPLE_RATE)] : []),
     '-frames:v',
     String(o.totalFrames),
-    '-c:v',
-    'libx264',
-    '-preset',
-    o.preset,
-    '-crf',
-    String(o.crf),
-    '-pix_fmt',
-    'yuv420p',
+    ...(video.filter ? ['-vf', video.filter] : []),
+    ...video.codec,
     '-movflags',
     '+faststart',
     o.output,
@@ -129,6 +129,7 @@ export async function joinUnits(o: {
   sounds: JoinSound[];
   preset: string;
   crf: number;
+  encoder?: H264Encoder;
   output: string;
   probe?: Probe;
 }): Promise<{ms: number; sha256: string}> {
@@ -152,6 +153,10 @@ export async function joinUnits(o: {
       audio: o.sounds.length > 0,
       tolerance: 1.5 / o.fps,
     });
+    // Players expect H.264 in 4:2:0; a hardware encoder must give the same kind of file as libx264.
+    const v = videoStreams(info)[0];
+    if (v && (v.codec_name !== 'h264' || v.pix_fmt !== 'yuv420p'))
+      problems.push(`its video is ${v.codec_name ?? '?'} ${v.pix_fmt ?? '?'} instead of h264 yuv420p (encoder ${o.encoder ?? 'libx264'})`);
     const frames = frameCount(info);
     if (frames !== o.totalFrames) problems.push(`it has ${frames ?? 'an unknown number of'} frames instead of ${o.totalFrames}`);
     if (problems.length) throw new ToolError(`The joined film is not right: ${problems.join('; ')}. The previous film was left as it was.`);

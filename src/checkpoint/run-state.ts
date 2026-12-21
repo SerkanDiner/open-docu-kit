@@ -26,6 +26,8 @@ export type UnitState = {
   sha256?: string;
   size?: number;
   source?: 'rendered' | 'cache' | 'earlier run';
+  /** The GL back end that drew it (pipeline/acceleration.ts), when complete. */
+  gl?: string;
   renderMs?: number;
   error?: string;
 };
@@ -40,6 +42,8 @@ export type Checkpoint = {
   /** The parts of the snapshot, to say what changed when a resume is refused. */
   snapshotParts: Record<string, string>;
   finalKey: string;
+  /** Every cache entry this run may use (each unit's variants), kept by cache prune while it runs. */
+  cacheKeys?: string[];
   createdAt: string;
   updatedAt: string;
   units: UnitState[];

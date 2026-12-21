@@ -1,6 +1,7 @@
 // The project file (project.json, schemaVersion 1): checking it and filling in defaults. Pure: no files are
 // read here (assets are checked in assets.ts). Every problem is reported at once, with its JSON path.
 import {BUILT_IN_OVERLAYS, BUILT_IN_SCENES, isRecord, type Problem, type RenderScope, type SceneType, type Theme} from '../../shared/scenes/contract.ts';
+import {ACCELERATION_MODES, type Acceleration, H264_ENCODERS, type H264Encoder, type ProjectRenderConfig} from '../config/engine.ts';
 import {ToolError} from '../core/errors.ts';
 
 export const SCHEMA_VERSION = 1;
@@ -108,6 +109,49 @@ export function relativePathProblem(p: unknown): string | null {
   return null;
 }
 
+const RENDER_KEYS = ['acceleration', 'renderAcceleration', 'encodeAcceleration', 'encoder', 'browserTimeoutSeconds', 'cpuBudget'] as const;
+
+/**
+ * The optional "render" block: how this project prefers to be rendered (acceleration, encoder, browser
+ * timeout, CPU budget). Command-line options and nothing else override it. It never names a program to run,
+ * and it is not part of any cache key: it changes how the work is done, not what the film shows.
+ */
+export function parseRenderBlock(v: unknown, where = 'render'): {config: ProjectRenderConfig; problems: Problem[]} {
+  const problems: Problem[] = [];
+  const config: ProjectRenderConfig = {};
+  if (v === undefined) return {config, problems};
+  if (!isRecord(v)) return {config, problems: [{path: where, message: 'must be an object'}]};
+  for (const k of Object.keys(v))
+    if (!(RENDER_KEYS as readonly string[]).includes(k))
+      problems.push({
+        path: `${where}.${k}`,
+        message: /executable|path|ffmpeg|ffprobe|browser$/i.test(k)
+          ? 'programs cannot be chosen in a project file; use --browser-executable, --ffmpeg-executable or the environment'
+          : `is not known (use ${RENDER_KEYS.join(', ')})`,
+      });
+  for (const k of ['acceleration', 'renderAcceleration', 'encodeAcceleration'] as const) {
+    const x = v[k];
+    if (x === undefined) continue;
+    if (typeof x === 'string' && (ACCELERATION_MODES as readonly string[]).includes(x)) config[k] = x as Acceleration;
+    else problems.push({path: `${where}.${k}`, message: 'must be "auto", "gpu" or "cpu"'});
+  }
+  if (v.encoder !== undefined) {
+    if (typeof v.encoder === 'string' && (H264_ENCODERS as readonly string[]).includes(v.encoder)) config.encoder = v.encoder as H264Encoder;
+    else problems.push({path: `${where}.encoder`, message: `must be one of ${H264_ENCODERS.join(', ')}`});
+  }
+  if (v.browserTimeoutSeconds !== undefined) {
+    const n = v.browserTimeoutSeconds;
+    if (typeof n === 'number' && Number.isFinite(n) && n >= 5 && n <= 600) config.browserTimeoutSeconds = n;
+    else problems.push({path: `${where}.browserTimeoutSeconds`, message: 'must be a number of seconds from 5 to 600'});
+  }
+  if (v.cpuBudget !== undefined) {
+    const n = v.cpuBudget;
+    if (typeof n === 'number' && Number.isInteger(n) && n >= 1) config.cpuBudget = n;
+    else problems.push({path: `${where}.cpuBudget`, message: 'must be a whole number of CPUs, at least 1'});
+  }
+  return {config, problems};
+}
+
 /**
  * Checks a parsed project file and returns it with defaults filled in. `sceneTypes` are the built-in types
  * plus the project's own (loadSceneTypes in scene-types.ts). Throws a ToolError listing every problem.
@@ -124,7 +168,7 @@ export function parseProject(
   const top = r.object(
     raw,
     label,
-    ['$schema', 'schemaVersion', 'id', 'title', 'video', 'theme', 'assets', 'scenes', 'overlays', 'audio', 'output'],
+    ['$schema', 'schemaVersion', 'id', 'title', 'video', 'theme', 'assets', 'scenes', 'overlays', 'audio', 'output', 'render'],
     ['schemaVersion', 'id', 'video', 'scenes'],
   );
   if (!top) throw problemsError(label, r.problems);
@@ -282,6 +326,7 @@ export function parseProject(
   }
 
   for (const aid of Object.keys(assets)) if (!used.has(aid)) warnings.push(`The asset "${aid}" is not used by any scene or sound.`);
+  for (const p of parseRenderBlock(top.render, `${label}.render`).problems) r.add(p.path, p.message);
   if (r.problems.length) throw problemsError(label, r.problems);
   return {project: {schemaVersion: 1, id, video, theme, assets, scenes, overlays, audio, output}, warnings};
 }

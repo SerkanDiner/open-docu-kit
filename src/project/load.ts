@@ -4,10 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {BUILT_IN_SCENES, type SceneType} from '../../shared/scenes/contract.ts';
+import type {ProjectRenderConfig} from '../config/engine.ts';
 import {isInside} from '../config/paths.ts';
 import {messageOf, ToolError} from '../core/errors.ts';
 import {sha256File} from '../core/hash.ts';
-import {type Project, parseProject, type SceneTypes} from './manifest.ts';
+import {type Project, parseProject, parseRenderBlock, type SceneTypes} from './manifest.ts';
 import {compileTimeline} from './timeline.ts';
 
 /** Where a project keeps its own scene types for Node (the React components are registered in src/index.tsx). */
@@ -137,4 +138,20 @@ export async function loadProject(file: string): Promise<LoadedProject> {
     codeDirs: fs.existsSync(path.join(dir, 'src')) ? [path.join(dir, 'src')] : [],
     warnings,
   };
+}
+
+/**
+ * Only the project file's "render" block, read before the project is loaded so the engine settings can be
+ * resolved first. A file that cannot be read gives {}: loading it properly reports the problem.
+ */
+export function readRenderConfig(file: string): ProjectRenderConfig {
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.resolve(file), 'utf8')) as {render?: unknown};
+    const {config, problems} = parseRenderBlock(raw.render, `${path.basename(file)}.render`);
+    if (problems.length) throw new ToolError(`${file}: ${problems.map((p) => `${p.path} ${p.message}`).join('; ')}`);
+    return config;
+  } catch (e) {
+    if (e instanceof ToolError) throw e;
+    return {};
+  }
 }

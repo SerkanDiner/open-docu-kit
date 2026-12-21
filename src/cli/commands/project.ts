@@ -7,16 +7,27 @@ import {readConfig} from '../../config/env.ts';
 import {ToolError} from '../../core/errors.ts';
 import {parseNumber} from '../../core/validation.ts';
 import {lockHeld, readOwner} from '../../files/lock.ts';
+import {renderStage} from '../../pipeline/acceleration.ts';
 import {DEFAULT_DEPS, decide, type Events, prepare, type RunSummary, renderProject} from '../../pipeline/render-project.ts';
+import {readRenderConfig} from '../../project/load.ts';
 import {parseArgs} from '../args.ts';
+import {ENGINE_VALUES, setUpEngine} from '../engine.ts';
 
 export const exitWhenDone = true;
 
 export const USAGE = `Usage:
   pnpm project validate PROJECT.json
-  pnpm project plan     PROJECT.json [--profile final|draft] [--no-cache] [--json]
-  pnpm project render   PROJECT.json [--profile final|draft] [--concurrency N] [--memory-budget 4G]
-                                     [--no-cache] [--resume RUN-ID|latest] [--allow-placeholders] [--json]
+  pnpm project plan     PROJECT.json [--profile final|draft] [--no-cache] [--json] [--acceleration auto|gpu|cpu]
+                                     [--browser-executable PATH|system|playwright]
+  pnpm project render   PROJECT.json [--profile final|draft] [--no-cache] [--resume RUN-ID|latest]
+                                     [--allow-placeholders] [--json]
+                                     [--acceleration auto|gpu|cpu] [--render-acceleration M] [--encode-acceleration M]
+                                     [--encoder libx264|h264_videotoolbox|h264_nvenc|h264_qsv|h264_amf|h264_vaapi]
+                                     [--browser-executable PATH|system|playwright|remotion] [--browser-timeout SECONDS]
+                                     [--ffmpeg-executable PATH] [--ffprobe-executable PATH]
+                                     [--concurrency N] [--cpu-budget N] [--memory-budget 4G]
+  Settings come from these options first, then the project's "render" block, then the environment
+  (ODK_ACCELERATION, ODK_ENCODER, ODK_BROWSER_EXECUTABLE, ODK_FFMPEG, …; see docs/render-workflow.md).
   pnpm project runs     PROJECT.json
   pnpm project cache status
   pnpm project cache prune [--dry-run] [--max-gb N] [--older-than-days N]`;
@@ -24,15 +35,6 @@ export const USAGE = `Usage:
 const usage = (problem: string) => new ToolError(`${problem}\n${USAGE}`);
 const mb = (n: number) => `${(n / 1024 ** 2).toFixed(0)} MB`;
 const sec = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
-
-/** "4G", "512M" or a number of bytes. */
-export function parseBytes(text: string, label: string): number {
-  const m = /^\s*(\d+(?:\.\d+)?)\s*([kKmMgG])?[bB]?\s*$/.exec(text);
-  if (!m) throw new ToolError(`${label} must be a size like 4G or 512M (got "${text}").`);
-  const n = Number(m[1]) * {k: 1024, m: 1024 ** 2, g: 1024 ** 3}[(m[2] ?? '').toLowerCase() as 'k' | 'm' | 'g'] || Number(m[1]);
-  if (!(n > 0)) throw new ToolError(`${label} must be more than 0.`);
-  return n;
-}
 
 function profileOf(values: Map<string, string>): 'final' | 'draft' {
   const p = values.get('profile') ?? 'final';
@@ -52,6 +54,12 @@ function printSummary(s: RunSummary): void {
     );
   console.log(`Rendered ${s.rendered.units} unit(s), ${s.rendered.frames} frames; reused ${s.reused.units}, ${s.reused.frames} frames.`);
   if (s.concurrency) console.log(`Concurrency ${s.concurrency.concurrency}: ${s.concurrency.reasons.join('; ')}.`);
+  const acc = s.acceleration;
+  const drawn = Object.entries(acc.render.drawnWith).map(([gl, n]) => `${n} frames with gl=${gl}`);
+  console.log(
+    `Acceleration: rendering ${acc.render.mode} (${drawn.join(', ') || 'nothing drawn'}); encoding ${acc.encode.mode} → ${acc.encode.encoder ?? 'none'}.`,
+  );
+  for (const f of acc.fallbacks) console.log(`Fallback: ${f}`);
   for (const r of s.retries) console.log(`Retry: ${r}`);
   for (const c of s.cache) console.log(`Cache: ${c}`);
   const t = s.timings;
@@ -87,7 +95,8 @@ export async function main(argv: string[]): Promise<void> {
       const days = a.values.get('older-than-days');
       // Entries used by a render that is running now are kept.
       const pinned = new Set<string>();
-      for (const r of listRuns(st.stateDir)) if (r.cp && lockHeld(readOwner(path.join(r.dir, 'lock'))) !== null) for (const u of r.cp.units) pinned.add(u.key);
+      for (const r of listRuns(st.stateDir))
+        if (r.cp && lockHeld(readOwner(path.join(r.dir, 'lock'))) !== null) for (const k of r.cp.cacheKeys ?? []) pinned.add(k);
       const res = await cache.prune({
         dryRun: a.flags.has('dry-run'),
         pinned,
@@ -110,7 +119,7 @@ export async function main(argv: string[]): Promise<void> {
 
   const a = parseArgs(rest, {
     flags: ['no-cache', 'json', 'allow-placeholders'],
-    values: ['profile', 'concurrency', 'memory-budget', 'resume'],
+    values: ['profile', 'resume', ...ENGINE_VALUES],
   });
   const [file, ...extra] = a.positional;
   if (!sub || !['validate', 'plan', 'render', 'runs'].includes(sub)) throw usage(sub ? `Unknown subcommand "${sub}".` : 'What should be done?');
@@ -118,14 +127,19 @@ export async function main(argv: string[]): Promise<void> {
   if (extra.length) throw usage(`Unexpected: ${extra.join(' ')}`);
   const allowed: Record<string, string[]> = {
     validate: [],
-    plan: ['profile', 'no-cache', 'json', 'allow-placeholders'],
-    render: ['profile', 'no-cache', 'json', 'allow-placeholders', 'concurrency', 'memory-budget', 'resume'],
+    plan: ['profile', 'no-cache', 'json', 'allow-placeholders', 'acceleration', 'render-acceleration', 'browser-executable'],
+    render: ['profile', 'no-cache', 'json', 'allow-placeholders', 'resume', ...ENGINE_VALUES],
     runs: [],
   };
   for (const name of [...a.flags, ...a.values.keys()]) if (!allowed[sub]?.includes(name)) throw usage(`--${name} does not apply to ${sub}.`);
   const profile = profileOf(a.values);
   const events = a.flags.has('json') ? jsonEvents : humanEvents;
-  const base = {file, profile, allowPlaceholders: a.flags.has('allow-placeholders'), render: cfg.render, project: st, events};
+  const {engine, browser} = await setUpEngine({
+    values: a.values,
+    project: sub === 'validate' || sub === 'runs' ? {} : readRenderConfig(file),
+    env: process.env,
+  });
+  const base = {file, profile, allowPlaceholders: a.flags.has('allow-placeholders'), render: cfg.render, engine, browser, project: st, events};
 
   if (sub === 'validate') {
     const p = await prepare({...base, allowPlaceholders: true}, DEFAULT_DEPS);
@@ -138,7 +152,7 @@ export async function main(argv: string[]): Promise<void> {
   }
   if (sub === 'plan') {
     const p = await prepare(base, DEFAULT_DEPS);
-    const d = await decide(p, {project: st, noCache: a.flags.has('no-cache')}, DEFAULT_DEPS);
+    const d = await decide(p, {project: st, noCache: a.flags.has('no-cache'), stage: renderStage(engine.render.value, engine)}, DEFAULT_DEPS);
     if (a.flags.has('json')) {
       console.log(JSON.stringify({plan: p.plan, decisions: d.map((x) => ({unit: x.unit.id, action: x.action, reason: x.reason}))}, null, 2));
       return;
@@ -176,15 +190,7 @@ export async function main(argv: string[]): Promise<void> {
   const resume = a.values.get('resume') ?? null;
   if (resume !== null && resume !== 'latest' && !RUN_ID.test(resume))
     throw usage(`--resume needs a run id (like 20261221-140501-a1b2c3) or "latest" (got "${resume}").`);
-  const concurrency = a.values.get('concurrency');
-  const budget = a.values.get('memory-budget');
-  const summary = await renderProject({
-    ...base,
-    noCache: a.flags.has('no-cache'),
-    resume,
-    concurrency: concurrency === undefined ? null : parseNumber(concurrency, '--concurrency', {integer: true, min: 1}),
-    memoryBudget: budget === undefined ? null : parseBytes(budget, '--memory-budget'),
-  });
+  const summary = await renderProject({...base, noCache: a.flags.has('no-cache'), resume});
   if (a.flags.has('json')) console.log(JSON.stringify(summary, null, 2));
   else printSummary(summary);
   if (!fs.existsSync(summary.output)) throw new Error('the output vanished after publishing');

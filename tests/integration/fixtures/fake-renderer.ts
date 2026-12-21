@@ -5,9 +5,13 @@
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import {isCpuGl, resolveEngine} from '../../../src/config/engine.ts';
 import {renderSettings} from '../../../src/config/env.ts';
+import type {EncoderChoice} from '../../../src/ffmpeg/encoders.ts';
 import {DEFAULT_DEPS, type Events, type PipelineDeps, type RenderOptions} from '../../../src/pipeline/render-project.ts';
 import {scaledSize} from '../../../src/project/profile.ts';
+import type {BrowserChoice} from '../../../src/renderer/browsers.ts';
+import {BrowserStartError} from '../../../src/renderer/project.ts';
 import {makeMedia} from '../../helpers.ts';
 
 export type FakeOptions = {
@@ -21,7 +25,25 @@ export type FakeOptions = {
   /** Wait (until cancelled) in the unit starting at this frame, after writing `marker`. */
   hangAt?: number;
   marker?: string;
+  /**
+   * The simulated graphics card: "works" (default), "software" (WebGL falls back to SwiftShader), "start-fails"
+   * (the browser does not start with a GPU back end).
+   */
+  gpu?: 'works' | 'software' | 'start-fails';
+  /** Throw a lost GPU context in the unit starting at this frame, when drawn with a GPU back end. */
+  gpuCrashAt?: number;
+  /** The GL back end of every browser opened, in order. */
+  opened?: string[];
+  /** The GL back end of every renderUnit call, in order. */
+  drawnWith?: string[];
+  /** Simulate a working hardware encoder (h264_videotoolbox); joining with it fails when "fails". */
+  hardwareEncoder?: 'none' | 'works' | 'fails';
+  /** The encoder of every join, in order. */
+  joins?: string[];
 };
+
+/** The browser used in pipeline tests: Remotion's own (nothing is started). */
+export const REMOTION_BROWSER: BrowserChoice = {source: 'remotion', executable: null, chromeMode: 'headless-shell', version: null, warnings: []};
 
 /** Writes frames [start, end) of the test pattern as ProRes 422 HQ. Rejects if aborted or FFmpeg fails. */
 export function proresFrames(o: {start: number; end: number; width: number; height: number; fps: number; output: string; signal?: AbortSignal}): Promise<void> {
@@ -57,16 +79,38 @@ export function fakeDeps(f: FakeOptions): PipelineDeps {
       cgroupMemoryLimit: null,
       cgroupMemoryUsed: null,
     }),
-    openRenderer: async ({loaded, profile}) => {
+    chooseEncoder: (o): EncoderChoice => {
+      const hw = f.hardwareEncoder ?? 'none';
+      if (o.explicit === 'libx264' || (!o.explicit && o.mode === 'cpu')) return {encoder: 'libx264', reason: 'CPU encoding', tests: []};
+      if (hw !== 'none')
+        return {encoder: 'h264_videotoolbox', reason: 'simulated hardware encoder', tests: [{encoder: 'h264_videotoolbox', ok: true, problem: null, ms: 1}]};
+      const tests = [{encoder: 'h264_videotoolbox' as const, ok: false, problem: 'simulated: no hardware', ms: 1}];
+      if (o.explicit || o.mode === 'gpu') throw new Error(`${o.asked} needs a hardware H.264 encoder, but none works here`);
+      return {encoder: 'libx264', reason: 'no hardware encoder works here', tests};
+    },
+    join: async (o) => {
+      f.joins?.push(o.encoder ?? 'libx264');
+      if (o.encoder === 'h264_videotoolbox' && f.hardwareEncoder === 'fails') throw new Error('simulated: the hardware encoder failed on the film');
+      // The simulated hardware encode is a real libx264 encode: what is tested is the choice, not the encoder.
+      return DEFAULT_DEPS.join({...o, encoder: 'libx264'});
+    },
+    openRenderer: async ({loaded, profile, gl}) => {
       const t = loaded.timeline;
       const size = scaledSize(t.width, t.height, profile);
       if (!size) throw new Error('odd size');
+      f.opened?.push(gl);
+      const gpuGl = !isCpuGl(gl);
+      if (gpuGl && f.gpu === 'start-fails') throw new BrowserStartError(`Starting the browser (gl=${gl}) took longer than 60 s.`);
+      const software = !gpuGl || f.gpu === 'software';
       const ctl = new AbortController();
       return {
         bundleMs: 0,
+        backend: {gl, gpu: !software, renderer: software ? 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))' : 'ANGLE (Test GPU)'},
         async renderUnit(u) {
           f.calls.push([u.startFrame, u.endFrame]);
           f.concurrency?.push(u.concurrency);
+          f.drawnWith?.push(gl);
+          if (f.gpuCrashAt === u.startFrame && !software) throw new Error('Error: WebGL: CONTEXT_LOST_WEBGL: the GPU process crashed');
           if (f.failAt === u.startFrame) throw new Error('simulated renderer failure');
           if (f.crashOnceAt === u.startFrame && u.concurrency > 1) {
             f.crashOnceAt = undefined;
@@ -128,12 +172,13 @@ export function options(file: string, stateDir: string, o: Partial<RenderOptions
     profile: 'final',
     allowPlaceholders: false,
     render: renderSettings({}),
+    // CPU rendering and encoding unless a test asks otherwise, as before acceleration existed.
+    engine: resolveEngine({env: {ODK_ACCELERATION: 'cpu'}}),
+    browser: REMOTION_BROWSER,
     project: {stateDir, cacheMaxBytes: 10 * 1024 ** 3, errors: []},
     events,
     noCache: false,
     resume: null,
-    concurrency: null,
-    memoryBudget: null,
     log,
     ...o,
   };

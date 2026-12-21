@@ -105,8 +105,12 @@ if (fs.existsSync(path.join(dir, 'film.mp4'))) {
 fs.rmSync(dir, {recursive: true, force: true});
 
 // Phase 2: the project film declared in JSON, rendered in units (draft: half size), with its own state folder.
+// Drawn and encoded on the CPU: the units-versus-whole check needs the back end its tolerance was measured on
+// (GPU drawings are noisier; docs/phase-2.1-implementation-report.md). GPU-first rendering has its own step below.
 const state = fs.mkdtempSync(path.join(os.tmpdir(), 'docu-state-'));
 process.env.ODK_STATE_DIR = state;
+const userAcceleration = process.env.ODK_ACCELERATION;
+process.env.ODK_ACCELERATION = 'cpu';
 const project = path.join(ROOT, 'films/declarative-demo/project.json');
 const proj = (...a: string[]) => [path.join(ROOT, 'scripts/project.mjs'), ...a];
 await step('demo music for the JSON demo', node, [path.join(ROOT, 'scripts/demo-music.mjs'), 'declarative-demo']);
@@ -132,6 +136,35 @@ if (cold.status === 0 && fs.existsSync(draftFilm)) {
   if (process.platform !== 'win32') await interruptAndResume();
 }
 fs.rmSync(state, {recursive: true, force: true});
+if (userAcceleration === undefined) delete process.env.ODK_ACCELERATION;
+else process.env.ODK_ACCELERATION = userAcceleration;
+await gpuFirst();
+
+/**
+ * The default, GPU-first engine (or what ODK_ACCELERATION asks for): the film must be complete whichever back
+ * end drew it and whichever encoder made it, and the summary must say which. Where there is no GPU, this is
+ * the CPU fallback being exercised.
+ */
+async function gpuFirst() {
+  const own = fs.mkdtempSync(path.join(os.tmpdir(), 'docu-gpu-'));
+  try {
+    const env = {...process.env, ODK_STATE_DIR: own};
+    const r = await step('project render (draft, default acceleration)', node, proj('render', project, '--profile', 'draft', '--json'), 300, env);
+    type Accel = {render: {mode: string; drawnWith: Record<string, number>; renderer: string | null}; encode: {encoder: string}; fallbacks: string[]};
+    const j = r.status === 0 ? (JSON.parse(r.stdout) as {acceleration: Accel}) : null;
+    const film = path.join(ROOT, 'films/declarative-demo/out/declarative-demo.draft.mp4');
+    const p = j && fs.existsSync(film) ? probeFile(film) : null;
+    check(
+      'film of the default engine',
+      !!p && Number(p.video.nb_frames) === 390 && p.video.width === 960 && !!p.audio,
+      j
+        ? `drawn with ${JSON.stringify(j.acceleration.render.drawnWith)} (${j.acceleration.render.renderer}), encoded with ${j.acceleration.encode.encoder}${j.acceleration.fallbacks.length ? `; fallbacks: ${j.acceleration.fallbacks.join(' | ')}` : ''}`
+        : 'no summary',
+    );
+  } finally {
+    fs.rmSync(own, {recursive: true, force: true});
+  }
+}
 
 /**
  * Ctrl+C during a real render, then --resume: the interrupted run must exit with 130 and record where it

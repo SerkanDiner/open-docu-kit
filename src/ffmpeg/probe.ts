@@ -5,6 +5,7 @@ import {QUICK_MS, type RunSync, runSync, tail} from '../process/run.ts';
 export type Stream = {
   codec_type: string;
   codec_name?: string;
+  pix_fmt?: string;
   width?: number;
   height?: number;
   r_frame_rate?: string;
@@ -30,7 +31,7 @@ export const probeArgs = (file: string): string[] => [
   '-v',
   'error',
   '-show_entries',
-  'format=duration,format_name:stream=index,codec_type,codec_name,width,height,r_frame_rate,avg_frame_rate,duration,nb_frames:stream_disposition=attached_pic',
+  'format=duration,format_name:stream=index,codec_type,codec_name,pix_fmt,width,height,r_frame_rate,avg_frame_rate,duration,nb_frames:stream_disposition=attached_pic',
   '-of',
   'json',
   file,
