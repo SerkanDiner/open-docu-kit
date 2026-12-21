@@ -1,74 +1,28 @@
-# Checks every pull request and every push to main. No secrets are used; nothing is published.
+# Tier 1 (docs/ci.md): the fast checks, on every push and pull request. Linux x64, Node 24 only; no real renders,
+# no secrets, nothing published. GPU behaviour is tested here with a simulated graphics card and encoder
+# (tests/integration/acceleration.test.ts), which proves the decisions, not any hardware.
 # pnpm comes from package.json's packageManager field; dependencies install from pnpm-lock.yaml only.
 name: CI
 
 on:
-  pull_request:
   push:
-    branches: [main]
-  workflow_dispatch:
-    inputs:
-      full_demo:
-        description: Also render and assemble the whole 8-second demo
-        type: boolean
-        default: false
-  schedule:
-    - cron: '0 4 * * 1' # Mondays: full demo render
+  pull_request:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   checks:
-    name: Lint, format, types, unit tests (Node ${{ matrix.node }}, ${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04]
-        node: [24, 26]
-        include:
-          - os: macos-15
-            node: 24
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node }}
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Biome (lint, format, import order)
-        run: pnpm exec biome ci
-      - run: pnpm typecheck
-      - run: pnpm test
-
-  windows:
-    # Windows is not verified as a supported platform yet (docs/architecture/IMPLEMENTATION_REPORT.md).
-    # This job collects evidence without blocking: tests that need POSIX signals or symlinks skip themselves.
-    name: Unit tests on Windows (informational)
-    runs-on: windows-2025
-    timeout-minutes: 15
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test
-
-  integration:
-    name: FFmpeg integration tests and doctor
+    # Branches of this repository are checked on push; pull requests only run here when they come from a fork,
+    # so one commit is not checked twice.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    name: Tier 1 — lint, types, unit and integration tests (Linux x64, Node 24)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -78,18 +32,24 @@ jobs:
           cache: pnpm
       - name: Install FFmpeg (with libass for subtitles)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-      - run: ffmpeg -version | head -1
       - run: pnpm install --frozen-lockfile
-      # `pnpm doctor` is pnpm's own command; the kit's doctor is `pnpm run doctor`.
+      - name: Biome (lint, format, import order)
+        run: pnpm exec biome ci
+      - name: 'Types (the build is type-checking: the kit runs its TypeScript directly)'
+        run: pnpm typecheck
+      - name: Unit tests (settings, executables, encoders, browsers, doctor, budgets)
+        run: pnpm test
+      # `pnpm doctor` is pnpm's own command; the kit's doctor is `pnpm run doctor`. It starts nothing here.
       - run: pnpm run doctor
-      - name: Integration tests (fail instead of skip if FFmpeg features are missing)
+      - name: Integration tests (FFmpeg; simulated GPU, fallback, cache, resume)
         run: pnpm test:integration
         env:
           REQUIRE_FFMPEG: '1'
           REQUIRE_LIBASS: '1'
 
   python:
-    name: Python voice tool (no model weights)
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    name: Tier 1 — Python voice tool (no model weights)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -99,52 +59,3 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements-test.txt
       - run: python -m unittest discover -s tests/python -v
-
-  smoke:
-    # The expensive check: real Remotion renders, kept apart from the fast checks above.
-    name: Real render smoke test
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      # Libraries headless Chrome needs on Ubuntu 24.04, from Remotion's Linux dependency list.
-      - name: Install FFmpeg and browser libraries
-        run: >
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-          libnss3 libdbus-1-3 libatk1.0-0t64 libasound2t64 libxrandr2 libxkbcommon0 libxfixes3
-          libxcomposite1 libxdamage1 libgbm1 libpango-1.0-0 libcairo2 libcups2t64 libatk-bridge2.0-0t64
-      - run: pnpm install --frozen-lockfile
-      - name: Smoke test (lists all films, renders 1 s of the starter and two placeholder stills, assembles, probes)
-        run: pnpm test:smoke ${{ (github.event_name == 'schedule' || inputs.full_demo) && '--full' || '' }}
-        env:
-          REQUIRE_LIBASS: '1'
-          CONCURRENCY: '2'
-      - name: Keep stills and logs when it fails
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: smoke-output
-          path: |
-            films/*/stills/
-            films/starter/out/*.mp4
-          retention-days: 7
-          if-no-files-found: ignore
-
-  audit:
-    name: Dependency audit (report only)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - name: pnpm audit (production dependencies)
-        run: pnpm audit --prod --audit-level high

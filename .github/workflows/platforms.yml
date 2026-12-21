@@ -1,0 +1,112 @@
+# Tier 3 (docs/ci.md): the platform matrix, on demand and weekly. Node 24 on Linux, Windows and macOS, each on x64
+# and arm64, and in Docker. It collects the evidence behind docs/platform-support.md: a platform's status there
+# changes only after its job here has passed, and its doctor report says what was really used. GitHub's hosted
+# runners have no usable GPU, so these runs exercise the CPU fallback; GPU hardware is Tier 4 (gpu.yml).
+name: Platforms
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 1' # Mondays
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platforms-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  platform:
+    name: Tier 3 — ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: 'Linux x64'
+            runner: ubuntu-24.04
+            ffmpeg: apt-sudo
+          - name: 'Linux arm64'
+            runner: ubuntu-24.04-arm
+            ffmpeg: apt-sudo
+          - name: 'Windows x64'
+            runner: windows-2025
+            ffmpeg: choco
+          - name: 'Windows arm64'
+            runner: windows-11-arm
+            ffmpeg: choco
+          - name: 'macOS arm64'
+            runner: macos-15
+            ffmpeg: brew
+          - name: 'macOS x64'
+            runner: macos-15-intel
+            ffmpeg: brew
+          - name: 'Docker x64 (node:24-bookworm)'
+            runner: ubuntu-24.04
+            container: 'node:24-bookworm'
+            ffmpeg: apt
+          - name: 'Docker arm64 (node:24-bookworm)'
+            runner: ubuntu-24.04-arm
+            container: 'node:24-bookworm'
+            ffmpeg: apt
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg and browser libraries (apt)
+        if: startsWith(matrix.ffmpeg, 'apt')
+        run: >
+          ${{ matrix.ffmpeg == 'apt-sudo' && 'sudo' || '' }} apt-get update &&
+          ${{ matrix.ffmpeg == 'apt-sudo' && 'sudo' || '' }} apt-get install -y --no-install-recommends ffmpeg
+          libnss3 libdbus-1-3 libatk1.0-0 libasound2 libxrandr2 libxkbcommon0 libxfixes3 libxcomposite1 libxdamage1
+          libgbm1 libpango-1.0-0 libcairo2 libcups2 libatk-bridge2.0-0 ||
+          ${{ matrix.ffmpeg == 'apt-sudo' && 'sudo' || '' }} apt-get install -y --no-install-recommends ffmpeg
+          libnss3 libdbus-1-3 libatk1.0-0t64 libasound2t64 libxrandr2 libxkbcommon0 libxfixes3 libxcomposite1 libxdamage1
+          libgbm1 libpango-1.0-0 libcairo2 libcups2t64 libatk-bridge2.0-0t64
+      - name: Install FFmpeg (Homebrew)
+        if: matrix.ffmpeg == 'brew'
+        run: brew install ffmpeg
+      - name: Install FFmpeg (Chocolatey)
+        if: matrix.ffmpeg == 'choco'
+        run: choco install ffmpeg -y --no-progress
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v4
+        if: matrix.container == ''
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Remotion's browser (downloaded once per platform and lockfile)
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.remotion
+          key: remotion-browser-${{ matrix.name }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Unit tests
+        run: pnpm test
+      - name: Integration tests
+        run: pnpm test:integration
+        env:
+          REQUIRE_FFMPEG: '1'
+      - name: Doctor with probes
+        run: |
+          pnpm run --silent doctor --probe --json > doctor.json || true
+          node -e 'const d=require("./doctor.json"); console.log("### Doctor: ${{ matrix.name }}\n\n" + d.checks.filter(c=>c.group==="project render").map(c=>"- "+(c.ok?"":"**not ok** ")+c.label).join("\n"))' >> "$GITHUB_STEP_SUMMARY"
+      - name: Smoke test (real renders with the default, GPU-first engine and its CPU fallback)
+        run: pnpm test:smoke
+        env:
+          CONCURRENCY: '2'
+      - name: Keep the doctor report, stills and films when it fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: platform-${{ strategy.job-index }}
+          path: |
+            doctor.json
+            films/*/stills/
+            films/*/out/*.mp4
+          retention-days: 3
+          if-no-files-found: ignore
