@@ -58,7 +58,7 @@ For a final export of a film that uses photos, add `--strict-assets` (or set `ST
 - [The edit file](docs/EDIT-FILE.md): all options of `edit.json`
 - [Project films in JSON](docs/project-manifest.md): scenes, overlays and sounds declared in a file, rendered with `pnpm project`
 - [Rendering in units](docs/render-workflow.md): what is reused, the cache, draft and final, resuming an interrupted render
-- [The shared camera](docs/camera.md): camera moves and lenses for Three.js scenes, frame by frame
+- [The shared camera](docs/camera.md): camera moves, lenses, focus and depth of field for Three.js scenes, frame by frame
 - [Roadmap](docs/documentary-cinematic-roadmap.md) and [where it stands](docs/roadmap-status.md)
 - [Platforms, GPU and CPU](docs/platform-support.md): what is supported where, GPU-first rendering with CPU fallback, choosing the browser and FFmpeg, `pnpm run doctor --probe`
 - [Türkçe kısa rehber](docs/TURKCE.md)

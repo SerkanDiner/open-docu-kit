@@ -2,7 +2,8 @@
 
 Where the repository stands against [the roadmap](documentary-cinematic-roadmap.md), item by item. The roadmap was
 written from a few files of `main`. This page checks it against the code, as its section 2.1 asks. Audited on
-21 December 2026 at `main` 8a52504, with slice 09 added on the branch `roadmap-3a-camera`.
+21 December 2026 at `main` 8a52504. Slice 09 (camera) was merged as 37bc088; slice 10 (optics) is on the branch
+`roadmap-10-optics`.
 
 Status words: **done** (implemented and tested), **partial** (part of it, or in another form; the row says which),
 **pending** (not started), **superseded** (a different decision was taken; the row says where).
@@ -56,7 +57,10 @@ The roadmap describes a scene engine for `pnpm render`. Phase 2 built it as **pr
 | CAM3 tier B (spline, tracking an unknown path, seeded shake) | pending | when a film needs it; the lab tracks a known path with a linear truck |
 | CAM4 three story beats, inspected | **done in slice 09** | `films/cinematic-lab`, stills and motion reviewed ([report](phase-3a-camera-report.md)) |
 | L1 focal length, sensor, FOV | **done in slice 09** | `fovFromFocalLength`, `focalLengthFromFov`, explicit sensor fit, tests against published angles |
-| L2–L5 focus, depth of field, motion blur, lens presets | pending | |
+| L2 focus distance and focus pulls | **done in slice 10** | `shared/camera/optics.ts`, `tests/unit/optics.test.ts` |
+| L3 depth of field | **done in slice 10** | `shared/camera/DepthOfField.tsx`: thin-lens blur, off by default, cost measured ([report](phase-3b-optics-report.md)) |
+| L4 motion blur, distortion, bokeh shapes | pending | the roadmap asks for a measured need first; none yet |
+| L5 lenses named by use | partial | `LENSES` (five perspective lenses); the orthographic explanation view is pending |
 | LOOK1–LOOK5 lighting, materials, grading | pending | the lab uses plain Three.js lights per shot |
 | A1–A5 asset registry and continuity | pending | project films already hash asset bytes; there is no registry of models |
 | STYLE1–STYLE5 the 24 styles | pending | the skill is installed (`.claude/skills/threejs-cinematic-studio/`); no capability index yet |
@@ -65,6 +69,5 @@ The roadmap describes a scene engine for `pnpm render`. Phase 2 built it as **pr
 
 ## Next slice
 
-**10: lens and optics (L2–L5).** It depends on this camera. The first piece is a focus distance that follows a target
-by frame. Measure the cost of depth of field in the existing WebGL pipeline before adding it, and keep it off by
-default so labels and evidence are never blurred.
+**11: lighting, materials and colour (LOOK1–5).** It depends on the camera and optics. The roadmap asks for at least
+three domain scenes with visibly different, motivated lighting, and no washed-out or double-gamma output.
