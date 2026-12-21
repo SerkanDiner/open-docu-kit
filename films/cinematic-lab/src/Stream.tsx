@@ -7,7 +7,27 @@ import {AbsoluteFill, random, useCurrentFrame, useVideoConfig} from 'remotion';
 import * as THREE from 'three';
 import {type CameraMove, fovFromFocalLength, type Vec3} from '../../../shared/camera/camera.ts';
 import {ShotCamera} from '../../../shared/camera/Camera.tsx';
-import {Caption, Fade, Stage, Tag, tint} from './lib.tsx';
+import {rig} from '../../../shared/looks/lighting.ts';
+import {Lighting} from '../../../shared/looks/Lighting.tsx';
+import {material} from '../../../shared/looks/materials.ts';
+import {FinalPass} from '../../../shared/post/FinalPass.tsx';
+import {Caption, Fade, Stage, surface, Tag, tint, usePlain} from './lib.tsx';
+
+/** The look of the stream and of the rack-focus shot (shared/looks): soft daylight under leaves, a cool, fresh grade. */
+export const STREAM_LOOK = {
+  // The plain shot's sun, high and from the upper left.
+  rig: rig('daylight', {key: {kelvin: 5600, elevation: 54, azimuth: -37, intensity: 2.4}, sky: {kelvin: 8000, groundColor: '#3d3826', intensity: 1.0}}),
+  water: material('water', {color: '#2f4d46', roughness: 0.1}),
+  leaf: material('dry-leaf', {color: '#c4672a'}),
+  stone: material('river-stone', {color: '#7d776b'}),
+  stoneDark: material('river-stone', {color: '#5f5a50'}),
+  reed: material('foliage', {color: '#7f8a45'}),
+  grade: {toneMapping: 'neutral', exposure: 0.25, whiteBalance: 6500, contrast: 1.06, saturation: 1.04, vignette: 0.3, grain: 0.012},
+  backdrop: [
+    {at: 0, color: '#a9b98f'},
+    {at: 1, color: '#6f7d55'},
+  ],
+} as const;
 
 export const SPEED = 0.06; // units (metres) per frame, for the water, the leaf and the camera
 export const HALF_WIDTH = 2.5; // the stream runs along x, from z = -2.5 to 2.5
@@ -71,34 +91,40 @@ function bankDetail() {
  * The stream, its banks and the light, without a camera: shared by the tracking shot and the rack-focus shot (Rack.tsx).
  * One scene unit is one metre.
  */
-export const StreamWorld: React.FC<{leaf: {position: Vec3; rotation: Vec3}; children?: React.ReactNode}> = ({leaf, children}) => {
+export const StreamWorld: React.FC<{leaf: {position: Vec3; rotation: Vec3}; plain: boolean; children?: React.ReactNode}> = ({leaf, plain, children}) => {
   const f = useCurrentFrame();
   const terrain = useMemo(terrainGeometry, []);
   const leafShape = useMemo(leafGeometry, []);
   const {stones, reeds} = useMemo(bankDetail, []);
   return (
     <>
-      <hemisphereLight args={['#e5ecd8', '#3d3826', 0.9]} />
-      <directionalLight
-        position={[-6, 14, 8]}
-        intensity={2.4}
-        color="#fff0d2"
-        castShadow
-        shadow-mapSize={[4096, 4096]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.02}
-        shadow-camera-left={-22}
-        shadow-camera-right={22}
-        shadow-camera-top={22}
-        shadow-camera-bottom={-22}
-        shadow-camera-far={60}
-      />
+      {plain ? (
+        <>
+          <hemisphereLight args={['#e5ecd8', '#3d3826', 0.9]} />
+          <directionalLight
+            position={[-6, 14, 8]}
+            intensity={2.4}
+            color="#fff0d2"
+            castShadow
+            shadow-mapSize={[4096, 4096]}
+            shadow-bias={-0.0004}
+            shadow-normalBias={0.02}
+            shadow-camera-left={-22}
+            shadow-camera-right={22}
+            shadow-camera-top={22}
+            shadow-camera-bottom={-22}
+            shadow-camera-far={60}
+          />
+        </>
+      ) : (
+        <Lighting rig={STREAM_LOOK.rig} shadowExtent={22} shadowMapSize={4096} />
+      )}
       <mesh geometry={terrain} receiveShadow>
         <meshStandardMaterial vertexColors roughness={1} />
       </mesh>
       <mesh position={[30, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[90, 2 * HALF_WIDTH + 0.6]} />
-        <meshStandardMaterial color="#3c5a52" roughness={0.18} transparent opacity={0.72} />
+        {surface(plain, {color: '#3c5a52', roughness: 0.18, transparent: true, opacity: 0.72}, {...STREAM_LOOK.water, transparent: true, opacity: 0.72})}
       </mesh>
       {/* Specks of foam drift with the water, so the flow can be seen. */}
       {Array.from({length: 60}, (_, i) => {
@@ -112,18 +138,22 @@ export const StreamWorld: React.FC<{leaf: {position: Vec3; rotation: Vec3}; chil
         );
       })}
       <mesh geometry={leafShape} position={leaf.position} rotation={leaf.rotation} castShadow>
-        <meshStandardMaterial color="#c4672a" roughness={0.6} side={THREE.DoubleSide} />
+        {surface(plain, {color: '#c4672a', roughness: 0.6, side: THREE.DoubleSide}, {...STREAM_LOOK.leaf, side: THREE.DoubleSide})}
       </mesh>
       {stones.map((s, i) => (
         <mesh key={`stone${i}`} position={[s.x, s.y, s.z]} rotation={[s.rot, s.rot * 2, 0]} scale={[s.r * 1.3, s.r * 0.7, s.r]} castShadow receiveShadow>
           <dodecahedronGeometry args={[1, 1]} />
-          <meshStandardMaterial color={s.shade > 0.5 ? '#7d776b' : '#5f5a50'} roughness={0.9} flatShading />
+          {surface(
+            plain,
+            {color: s.shade > 0.5 ? '#7d776b' : '#5f5a50', roughness: 0.9, flatShading: true},
+            {...(s.shade > 0.5 ? STREAM_LOOK.stone : STREAM_LOOK.stoneDark), flatShading: true},
+          )}
         </mesh>
       ))}
       {reeds.map((r, i) => (
         <mesh key={`reed${i}`} position={[r.x, bank(r.x, r.z) + r.h / 2, r.z]} rotation={[0, 0, r.lean]} castShadow>
           <cylinderGeometry args={[0.006, 0.018, r.h, 5]} />
-          <meshStandardMaterial color="#7f8a45" roughness={0.9} />
+          {surface(plain, {color: '#7f8a45', roughness: 0.9}, STREAM_LOOK.reed)}
         </mesh>
       ))}
       {children}
@@ -132,6 +162,7 @@ export const StreamWorld: React.FC<{leaf: {position: Vec3; rotation: Vec3}; chil
 };
 
 export const StreamShot: React.FC<{durationFrames: number}> = ({durationFrames}) => {
+  const plain = usePlain();
   const f = useCurrentFrame();
   const {width, height} = useVideoConfig();
   // The leaf sits left of centre, with room ahead of it in the direction it travels.
@@ -148,7 +179,11 @@ export const StreamShot: React.FC<{durationFrames: number}> = ({durationFrames})
     <AbsoluteFill>
       <Stage background="linear-gradient(#a9b98f, #6f7d55)" shadows>
         <ShotCamera move={move} />
-        <StreamWorld leaf={{position: [SPEED * f, 0.02 + Math.sin(f * 0.21) * 0.008, 0], rotation: [Math.sin(f * 0.13) * 0.05, 0.4 + f * 0.003, 0]}} />
+        {plain ? null : <FinalPass grade={STREAM_LOOK.grade} backdrop={[...STREAM_LOOK.backdrop]} />}
+        <StreamWorld
+          plain={plain}
+          leaf={{position: [SPEED * f, 0.02 + Math.sin(f * 0.21) * 0.008, 0], rotation: [Math.sin(f * 0.13) * 0.05, 0.4 + f * 0.003, 0]}}
+        />
       </Stage>
       <Caption text="Fallen leaves drift downstream and feed the insects living in the stream" from={30} />
       <Tag text="TRACKING · TRUCK · 85 MM" />

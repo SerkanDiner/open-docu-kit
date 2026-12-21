@@ -2,8 +2,8 @@
 
 Where the repository stands against [the roadmap](documentary-cinematic-roadmap.md), item by item. The roadmap was
 written from a few files of `main`. This page checks it against the code, as its section 2.1 asks. Audited on
-21 December 2026 at `main` 8a52504. Slice 09 (camera) was merged as 37bc088; slice 10 (optics) is on the branch
-`roadmap-10-optics`.
+21 December 2026 at `main` 8a52504. Slice 09 (camera) was merged as 37bc088, slice 10 (optics) as 37a2333, the GPU
+default for every command as 45586ab; slice 11 (looks) is on the branch `roadmap-11-looks`.
 
 Status words: **done** (implemented and tested), **partial** (part of it, or in another form; the row says which),
 **pending** (not started), **superseded** (a different decision was taken; the row says where).
@@ -61,7 +61,11 @@ The roadmap describes a scene engine for `pnpm render`. Phase 2 built it as **pr
 | L3 depth of field | **done in slice 10** | `shared/camera/DepthOfField.tsx`: thin-lens blur, off by default, cost measured ([report](phase-3b-optics-report.md)) |
 | L4 motion blur, distortion, bokeh shapes | pending | the roadmap asks for a measured need first; none yet |
 | L5 lenses named by use | partial | `LENSES` (five perspective lenses); the orthographic explanation view is pending |
-| LOOK1–LOOK5 lighting, materials, grading | pending | the lab uses plain Three.js lights per shot |
+| LOOK1 owner of each colour transform | **done in slice 11** | [looks.md](looks.md#who-owns-each-colour-transform-look1), read from the installed three.js, R3F and Remotion |
+| LOOK2 lighting rigs | **done in slice 11** | `shared/looks/lighting.ts`, `Lighting.tsx`: six rigs by situation, colour temperatures, overrides; no HDRI file (none licensed or needed yet) |
+| LOOK3 materials | partial | `shared/looks/materials.ts`: checked metal/non-metal presets. Texture loading waits for the asset registry (slice 12) |
+| LOOK4 grade | **done in slice 11** | `shared/post/FinalPass.tsx`: one fixed order, grain seeded by frame and pixel, HTML never graded; no bloom or LUT (not needed yet) |
+| LOOK5 before/after, cost | **done in slice 11** | science, history and nature beats against `film-plain` ([report](phase-3c-looks-report.md)) |
 | A1–A5 asset registry and continuity | pending | project films already hash asset bytes; there is no registry of models |
 | STYLE1–STYLE5 the 24 styles | pending | the skill is installed (`.claude/skills/threejs-cinematic-studio/`); no capability index yet |
 | DIR1–DIR5 director workflow, shot plan | partial | the skill and AGENTS.md give the workflow; no shot-plan file or validation |
@@ -69,5 +73,5 @@ The roadmap describes a scene engine for `pnpm render`. Phase 2 built it as **pr
 
 ## Next slice
 
-**11: lighting, materials and colour (LOOK1–5).** It depends on the camera and optics. The roadmap asks for at least
-three domain scenes with visibly different, motivated lighting, and no washed-out or double-gamma output.
+**12: asset registry and continuity (A1–5).** A local manifest of models with ids, revisions, hashes and licence
+status; loading and safe cloning; strict final checks; the same model in two shots; an attribution manifest.

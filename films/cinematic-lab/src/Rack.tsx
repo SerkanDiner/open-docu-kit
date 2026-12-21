@@ -7,8 +7,10 @@ import {type CameraMove, fovFromFocalLength, type Vec3} from '../../../shared/ca
 import {ShotCamera} from '../../../shared/camera/Camera.tsx';
 import {DepthOfField} from '../../../shared/camera/DepthOfField.tsx';
 import {type FocusPlan, LENSES, type Lens} from '../../../shared/camera/optics.ts';
-import {Caption, Fade, Stage, Tag} from './lib.tsx';
-import {bank, StreamWorld} from './Stream.tsx';
+import {material} from '../../../shared/looks/materials.ts';
+import {FinalPass} from '../../../shared/post/FinalPass.tsx';
+import {Caption, Fade, Stage, surface, Tag, usePlain} from './lib.tsx';
+import {bank, STREAM_LOOK, StreamWorld} from './Stream.tsx';
 
 const LENS: Lens = {...LENSES.standard, fNumber: 4};
 const STONE: Vec3 = [4.6, -0.12, -0.35]; // resting on the bed (-0.3), its top 10 cm out of the water
@@ -23,6 +25,7 @@ const REED_BASE: [number, number][] = [
 
 /** `sharp`: the same shot without depth of field, for comparison stills and timing. */
 export const RackShot: React.FC<{durationFrames: number; sharp?: boolean}> = ({durationFrames, sharp = false}) => {
+  const plain = usePlain();
   const f = useCurrentFrame();
   const {width, height} = useVideoConfig();
   const move: CameraMove = {
@@ -34,11 +37,20 @@ export const RackShot: React.FC<{durationFrames: number; sharp?: boolean}> = ({d
     <AbsoluteFill>
       <Stage background="linear-gradient(#a9b98f, #6f7d55)" shadows>
         <ShotCamera move={move} />
-        {sharp ? null : <DepthOfField lens={LENS} focus={focus} maxBlur={0.02} />}
-        <StreamWorld leaf={{position: [LEAF[0], LEAF[1] + Math.sin(f * 0.3) * 0.004, LEAF[2]], rotation: [Math.sin(f * 0.17) * 0.04, 1.2 + Math.sin(f * 0.05) * 0.05, 0]}}>
+        {plain && !sharp ? <DepthOfField lens={LENS} focus={focus} maxBlur={0.02} /> : null}
+        {plain ? null : (
+          <FinalPass
+            depthOfField={sharp ? undefined : {lens: LENS, focus, maxBlur: 0.02}}
+            grade={STREAM_LOOK.grade}
+            backdrop={[...STREAM_LOOK.backdrop]}
+          />
+        )}
+        <StreamWorld
+          plain={plain}
+          leaf={{position: [LEAF[0], LEAF[1] + Math.sin(f * 0.3) * 0.004, LEAF[2]], rotation: [Math.sin(f * 0.17) * 0.04, 1.2 + Math.sin(f * 0.05) * 0.05, 0]}}>
           <mesh position={STONE} scale={[0.22, 0.22, 0.18]} rotation={[0, 0.4, 0]} castShadow receiveShadow>
             <dodecahedronGeometry args={[1, 1]} />
-            <meshStandardMaterial color="#6d675c" roughness={0.85} flatShading />
+            {surface(plain, {color: '#6d675c', roughness: 0.85, flatShading: true}, {...material('river-stone', {color: '#6d675c'}), flatShading: true})}
           </mesh>
           {REED_BASE.map(([x, z], i) => {
             const h = 0.75 + random(`rack-h${i}`) * 0.35;
@@ -46,7 +58,7 @@ export const RackShot: React.FC<{durationFrames: number; sharp?: boolean}> = ({d
             return (
               <mesh key={`rack-reed${x}`} position={[x, bank(x, z) + h / 2, z]} rotation={[lean * 0.4, 0, lean]} castShadow>
                 <cylinderGeometry args={[0.005, 0.014, h, 6]} />
-                <meshStandardMaterial color="#8a9550" roughness={0.85} />
+                {surface(plain, {color: '#8a9550', roughness: 0.85}, material('foliage', {color: '#8a9550', roughness: 0.85}))}
               </mesh>
             );
           })}

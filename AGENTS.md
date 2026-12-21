@@ -8,7 +8,7 @@ Working order: sources → script → narration with word times → shot list (o
 - State the cost and wait for a yes before any paid step.
 - Never publish, schedule or upload without a yes for that exact version.
 - Look at stills yourself (`pnpm render FILM still COMP SECONDS…`) before a long render.
-- Frames must be repeatable: no `Math.random()`, no clock, no `useFrame` (the one exception is `shared/camera/DepthOfField.tsx`, which uses it only to draw the frame, never to animate).
+- Frames must be repeatable: no `Math.random()`, no clock, no `useFrame` (the one exception is `shared/post/FinalPass.tsx`, behind `<DepthOfField>` and the grade, which uses it only to draw the frame, never to animate).
 - Full renders take about a second per frame on two cores. Run them in the background, in pieces.
 - Note the source, maker and licence of every picture, clip and sound.
 - Do not commit stock clips, narration, model files or `.env`.

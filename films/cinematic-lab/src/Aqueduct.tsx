@@ -6,7 +6,30 @@ import {AbsoluteFill, random, useVideoConfig} from 'remotion';
 import * as THREE from 'three';
 import {type CameraMove, fovFromFocalLength} from '../../../shared/camera/camera.ts';
 import {ShotCamera} from '../../../shared/camera/Camera.tsx';
-import {Caption, Fade, Stage, Tag, tint} from './lib.tsx';
+import {rig} from '../../../shared/looks/lighting.ts';
+import {Lighting} from '../../../shared/looks/Lighting.tsx';
+import {material} from '../../../shared/looks/materials.ts';
+import {FinalPass} from '../../../shared/post/FinalPass.tsx';
+import {Caption, Fade, Stage, surface, Tag, tint, usePlain} from './lib.tsx';
+
+// The look (shared/looks): a clear afternoon with the sun low and warm, stone and water, a warm, soft grade.
+const LOOK = {
+  // The plain shot's sun (from the right and in front, 32° up), lower in colour temperature.
+  rig: rig('daylight', {key: {kelvin: 4300, elevation: 32, azimuth: 58, intensity: 2.6}}),
+  stone: material('limestone'),
+  footing: material('limestone', {color: '#bba77d', roughness: 0.95}),
+  cornice: material('limestone', {color: '#c2ad84'}),
+  channel: material('limestone', {color: '#d4c29b'}),
+  water: material('water', {color: '#2c4f52', roughness: 0.12}),
+  shrub: material('foliage'),
+  shrubLight: material('foliage', {color: '#56602f'}),
+  grade: {toneMapping: 'neutral', exposure: 0.2, whiteBalance: 7000, contrast: 1.05, saturation: 0.92, vignette: 0.25, grain: 0.014},
+  backdrop: [
+    {at: 0, color: '#8fb0cb'},
+    {at: 0.55, color: '#c9d3d6'},
+    {at: 1, color: '#e8dcc2'},
+  ],
+} as const;
 
 const DECK = 20; // top of the arcade
 const SPAN = 30; // the arcade runs from -SPAN to SPAN across the valley
@@ -73,6 +96,7 @@ function shrubs() {
 }
 
 export const AqueductShot: React.FC<{durationFrames: number}> = ({durationFrames}) => {
+  const plain = usePlain();
   const {width, height} = useVideoConfig();
   const arcade = useMemo(arcadeGeometry, []);
   const terrain = useMemo(terrainGeometry, []);
@@ -90,33 +114,40 @@ export const AqueductShot: React.FC<{durationFrames: number}> = ({durationFrames
     <AbsoluteFill>
       <Stage background="linear-gradient(#8fb0cb, #c9d3d6 55%, #e8dcc2)" shadows>
         <ShotCamera move={move} />
+        {plain ? null : <FinalPass grade={LOOK.grade} backdrop={[...LOOK.backdrop]} />}
         <fog attach="fog" args={['#ddd8c6', 70, 240]} />
-        <hemisphereLight args={['#c4d6e6', '#6a5a3a', 0.85]} />
-        {/* A low afternoon sun from the right and in front: it lights the slope under the piers, and their shadows
-            fall across the ground behind them. */}
-        <directionalLight
-          position={[40, 30, 25]}
-          intensity={2.6}
-          color="#ffdcae"
-          castShadow
-          shadow-mapSize={[4096, 4096]}
-          shadow-bias={-0.0006}
-          shadow-normalBias={0.08}
-          shadow-camera-left={-55}
-          shadow-camera-right={55}
-          shadow-camera-top={45}
-          shadow-camera-bottom={-45}
-          shadow-camera-far={160}
-        />
+        {plain ? (
+          <>
+            <hemisphereLight args={['#c4d6e6', '#6a5a3a', 0.85]} />
+            {/* A low afternoon sun from the right and in front: it lights the slope under the piers, and their
+                shadows fall across the ground behind them. */}
+            <directionalLight
+              position={[40, 30, 25]}
+              intensity={2.6}
+              color="#ffdcae"
+              castShadow
+              shadow-mapSize={[4096, 4096]}
+              shadow-bias={-0.0006}
+              shadow-normalBias={0.08}
+              shadow-camera-left={-55}
+              shadow-camera-right={55}
+              shadow-camera-top={45}
+              shadow-camera-bottom={-45}
+              shadow-camera-far={160}
+            />
+          </>
+        ) : (
+          <Lighting rig={LOOK.rig} shadowExtent={55} shadowMapSize={4096} />
+        )}
         <mesh geometry={terrain} receiveShadow>
           <meshStandardMaterial vertexColors roughness={1} />
         </mesh>
         <mesh position={[0, 1.35, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[9.5, 200]} />
-          <meshStandardMaterial color="#5b7f86" roughness={0.25} />
+          {surface(plain, {color: '#5b7f86', roughness: 0.25}, LOOK.water)}
         </mesh>
         <mesh geometry={arcade} castShadow receiveShadow>
-          <meshStandardMaterial color="#cdb990" roughness={0.9} />
+          {surface(plain, {color: '#cdb990', roughness: 0.9}, LOOK.stone)}
         </mesh>
         {/* Footings: each pier stands on a wider block bedded into the slope. */}
         {BAYS.slice(0, -1)
@@ -126,23 +157,23 @@ export const AqueductShot: React.FC<{durationFrames: number}> = ({durationFrames
             // Bedded below the lowest ground under it, so the slope's folds never show a gap beneath it.
             <mesh key={`footing${x}`} position={[x, Math.min(groundAt(x - 1.1, 1.9), groundAt(x + 1.1, 1.9), groundAt(x - 1.1, -1.9), groundAt(x + 1.1, -1.9)) - 0.6, 0]} castShadow receiveShadow>
               <boxGeometry args={[2.2, 2.4, 3.8]} />
-              <meshStandardMaterial color="#bba77d" roughness={0.95} />
+              {surface(plain, {color: '#bba77d', roughness: 0.95}, LOOK.footing)}
             </mesh>
           ))}
         {bushes.map((b, i) => (
           <mesh key={`shrub${i}`} position={[b.x, b.y, b.z]} scale={[b.r, b.r * 0.75, b.r]} castShadow receiveShadow>
             <icosahedronGeometry args={[1, 0]} />
-            <meshStandardMaterial color={b.dark ? '#3f4a26' : '#56602f'} roughness={1} flatShading />
+            {surface(plain, {color: b.dark ? '#3f4a26' : '#56602f', roughness: 1, flatShading: true}, {...(b.dark ? LOOK.shrub : LOOK.shrubLight), flatShading: true})}
           </mesh>
         ))}
         {/* The covered channel on top, over a projecting cornice. */}
         <mesh position={[0, DECK + 0.15, 0]} castShadow receiveShadow>
           <boxGeometry args={[2 * SPAN + 4, 0.3, 3.8]} />
-          <meshStandardMaterial color="#c2ad84" roughness={0.9} />
+          {surface(plain, {color: '#c2ad84', roughness: 0.9}, LOOK.cornice)}
         </mesh>
         <mesh position={[0, DECK + 1.1, 0]} castShadow receiveShadow>
           <boxGeometry args={[2 * SPAN + 4, 1.6, 2.6]} />
-          <meshStandardMaterial color="#d4c29b" roughness={0.9} />
+          {surface(plain, {color: '#d4c29b', roughness: 0.9}, LOOK.channel)}
         </mesh>
       </Stage>
       <Caption text="Arcades carried the water channel across the valley" note="Illustrative reconstruction of the type · not a specific aqueduct" from={30} />
