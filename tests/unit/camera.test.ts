@@ -241,3 +241,63 @@ test('projection for labels matches Three.js, with roll, in 16:9 and 9:16', () =
   assert.equal(projectToScreen(FRONT, [0, 0, 20], 16 / 9).visible, false);
   assert.equal(projectToScreen(FRONT, [50, 0, 0], 16 / 9).visible, false);
 });
+
+test('orthographic poses: projection matches Three.js, size does not shrink with distance, moves and checks', () => {
+  // An isometric view (35.26° down, 45° round) and a roll, as Three.js's OrthographicCamera draws them.
+  const iso: CameraPose = {position: [10, 8.165, 10], target: [0, 0, 0], fovDegrees: 30, viewHeight: 6};
+  const rolled: CameraPose = {position: [0, 20, 0.001], target: [0, 0, 0], fovDegrees: 30, viewHeight: 4, rollDegrees: 25};
+  for (const aspect of [16 / 9, 9 / 16])
+    for (const pose of [iso, rolled]) {
+      const half = (pose.viewHeight as number) / 2;
+      const cam = new THREE.OrthographicCamera(-half * aspect, half * aspect, half, -half, 0.05, 1000);
+      cam.position.set(...pose.position);
+      cam.lookAt(...pose.target);
+      if (pose.rollDegrees) cam.rotateZ((pose.rollDegrees * Math.PI) / 180);
+      cam.updateProjectionMatrix();
+      cam.updateMatrixWorld(true);
+      for (const p of [
+        [0, 0, 0],
+        [1, 1, 1],
+        [-2, 0.5, 1.5],
+        [0.3, -1.2, -0.8],
+      ] as Vec3[]) {
+        const v = new THREE.Vector3(...p).project(cam);
+        const s = projectToScreen(pose, p, aspect);
+        near(s.x, (v.x + 1) / 2, 1e-9);
+        near(s.y, (1 - v.y) / 2, 1e-9);
+      }
+    }
+  // Unlike a perspective view, a point further along the line of sight stays where it was in the picture.
+  const flat: CameraPose = {...FRONT, viewHeight: 10};
+  near(projectToScreen(flat, [2, 1, 0], 1).x, projectToScreen(flat, [2, 1, -30], 1).x);
+  near(projectToScreen(flat, [0, 5, 0], 1).y, 0); // half the view height up is the top edge
+  assert.notEqual(projectToScreen(FRONT, [2, 1, 0], 1).x, projectToScreen(FRONT, [2, 1, -30], 1).x);
+
+  // Moves keep the view height; a path eases it between keys and refuses to mix the two kinds of view.
+  near(evaluateMove({kind: 'arc', from: iso, degrees: 30, toFrame: 30}, 30).viewHeight as number, 6);
+  const keys = [
+    {frame: 0, pose: iso},
+    {frame: 10, pose: {...iso, viewHeight: 3}},
+  ];
+  near(evaluateMove({kind: 'path', keys, ease: 'linear'}, 5).viewHeight as number, 4.5);
+  assert.equal(
+    evaluateMove(
+      {
+        kind: 'path',
+        keys: [
+          {frame: 0, pose: FRONT},
+          {frame: 9, pose: FRONT},
+        ],
+      },
+      4,
+    ).viewHeight,
+    undefined,
+  );
+  assert.match(
+    checkMove({kind: 'path', keys: [keys[0] as {frame: number; pose: CameraPose}, {frame: 10, pose: FRONT}]}).join(),
+    /orthographic and perspective/,
+  );
+  assert.match(checkMove({kind: 'zoom', from: iso, toFovDegrees: 20, toFrame: 10}).join(), /no field of view/);
+  for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) assert.match(checkPose({...iso, viewHeight: bad}).join(), /viewHeight/);
+  assert.deepEqual(checkPose(iso), []);
+});

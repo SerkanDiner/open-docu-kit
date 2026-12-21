@@ -28,11 +28,17 @@ export const SANS = "'Inter Variable',sans-serif";
 
 waitForFonts(['500 80px "EB Garamond Variable"', '500 30px "Inter Variable"'], 'Aa19İığş');
 
-export const Stage: React.FC<{children: React.ReactNode; background: string; shadows?: boolean}> = ({children, background, shadows = false}) => {
+/** The 3D canvas of a shot. `orthographic` makes its camera orthographic, for poses with a viewHeight (shared/camera). */
+export const Stage: React.FC<{children: React.ReactNode; background: string; shadows?: boolean; orthographic?: boolean}> = ({
+  children,
+  background,
+  shadows = false,
+  orthographic = false,
+}) => {
   const {width, height} = useVideoConfig();
   return (
     <AbsoluteFill style={{background}}>
-      <ThreeCanvas width={width} height={height} flat shadows={shadows} gl={{antialias: true}}>
+      <ThreeCanvas width={width} height={height} flat shadows={shadows} orthographic={orthographic} gl={{antialias: true}}>
         {children}
       </ThreeCanvas>
     </AbsoluteFill>
@@ -64,13 +70,20 @@ export const Fade: React.FC<{durationFrames: number; frames?: number}> = ({durat
   return <AbsoluteFill style={{background: '#000', opacity: o}} />;
 };
 
+/** Text colours: light ink for dark pictures (the default), dark ink for light ones. */
+type Ink = 'light' | 'dark';
+const INK: Record<Ink, {color: string; shadow: string}> = {
+  light: {color: '#f6f1e6', shadow: '0 2px 14px rgba(0,0,0,0.55)'},
+  dark: {color: '#1d2126', shadow: '0 1px 12px rgba(255,255,255,0.6)'},
+};
+
 /** The sentence the shot illustrates, and an optional line under it (sources, reconstruction notes). */
-export const Caption: React.FC<{text: string; note?: string; from?: number}> = ({text, note, from = 12}) => {
+export const Caption: React.FC<{text: string; note?: string; from?: number; ink?: Ink}> = ({text, note, from = 12, ink = 'light'}) => {
   const f = useCurrentFrame();
   const a = clamp((f - from) / 18);
   return (
     <AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 70}}>
-      <div style={{opacity: a, transform: `translateY(${(1 - a) * 16}px)`, textAlign: 'center', color: '#f6f1e6', textShadow: '0 2px 14px rgba(0,0,0,0.55)'}}>
+      <div style={{opacity: a, transform: `translateY(${(1 - a) * 16}px)`, textAlign: 'center', color: INK[ink].color, textShadow: INK[ink].shadow}}>
         <div style={{fontFamily: SERIF, fontSize: 58, fontWeight: 500}}>{text}</div>
         {note ? <div style={{fontFamily: SANS, fontSize: 24, letterSpacing: 1, opacity: 0.8, marginTop: 10}}>{note}</div> : null}
       </div>
@@ -79,37 +92,78 @@ export const Caption: React.FC<{text: string; note?: string; from?: number}> = (
 };
 
 /** The camera grammar of the shot, in a corner: this is a test film, so the reviewer sees what each shot is testing. */
-export const Tag: React.FC<{text: string}> = ({text}) => (
-  <div style={{position: 'absolute', top: 48, right: 56, fontFamily: SANS, fontSize: 22, letterSpacing: 3, color: '#f6f1e6', opacity: 0.75}}>{text}</div>
+export const Tag: React.FC<{text: string; ink?: Ink}> = ({text, ink = 'light'}) => (
+  <div style={{position: 'absolute', top: 48, right: 56, fontFamily: SANS, fontSize: 22, letterSpacing: 3, color: INK[ink].color, opacity: 0.75}}>{text}</div>
 );
 
 /**
  * A label pinned to a point of the scene. Its place comes from the same camera move as the picture (projectToScreen),
- * so it stays on its object while the camera moves. It is hidden when the point leaves the picture.
+ * so it stays on its object while the camera moves. It is hidden when the point leaves the picture. It fades in from
+ * frame `from` and, when `to` is given, out before frame `to`.
  */
-export const Label: React.FC<{move: CameraMove; at: Vec3; children: React.ReactNode; from?: number}> = ({move, at, children, from = 20}) => {
+export const Label: React.FC<{
+  move: CameraMove;
+  at: Vec3;
+  children: React.ReactNode;
+  from?: number;
+  to?: number;
+  /** Where the box sits: above the point (default), or out to its left or right, for callouts around a diagram. */
+  side?: 'up' | 'left' | 'right';
+  /** The leader line's length in pixels. */
+  reach?: number;
+}> = ({move, at, children, from = 20, to, side = 'up', reach = 28}) => {
   const f = useCurrentFrame();
   const {width, height} = useVideoConfig();
   const s = projectToScreen(evaluateMove(move, f), at, width / height);
   if (!s.visible) return null;
-  const a = clamp((f - from) / 15);
-  return (
-    <div style={{position: 'absolute', left: s.x * width, top: s.y * height, transform: 'translate(-50%, -100%)', opacity: a}}>
-      <div
-        style={{
-          fontFamily: SANS,
-          fontSize: 30,
-          fontWeight: 500,
-          color: '#f6f1e6',
-          padding: '8px 16px',
-          background: 'rgba(14,16,20,0.72)',
-          borderRadius: 4,
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {children}
+  const a = clamp((f - from) / 15) * (to === undefined ? 1 : clamp((to - f) / 15));
+  const box = (
+    <div
+      style={{
+        fontFamily: SANS,
+        fontSize: 30,
+        fontWeight: 500,
+        color: '#f6f1e6',
+        padding: '8px 16px',
+        background: 'rgba(14,16,20,0.72)',
+        borderRadius: 4,
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {children}
+    </div>
+  );
+  if (side === 'up')
+    return (
+      <div style={{position: 'absolute', left: s.x * width, top: s.y * height, transform: 'translate(-50%, -100%)', opacity: a}}>
+        {box}
+        <div style={{width: 2, height: reach, background: '#f6f1e6', margin: '0 auto', opacity: 0.8}} />
       </div>
-      <div style={{width: 2, height: 28, background: '#f6f1e6', margin: '0 auto', opacity: 0.8}} />
+    );
+  const leader = <div style={{width: reach, height: 2, background: '#f6f1e6', opacity: 0.8}} />;
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: s.x * width,
+        top: s.y * height,
+        transform: side === 'left' ? 'translate(-100%, -50%)' : 'translate(0, -50%)',
+        display: 'flex',
+        alignItems: 'center',
+        opacity: a,
+      }}
+    >
+      {side === 'left' ? (
+        <>
+          {box}
+          {leader}
+        </>
+      ) : (
+        <>
+          {leader}
+          {box}
+        </>
+      )}
     </div>
   );
 };

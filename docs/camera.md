@@ -172,6 +172,36 @@ clock and keeps nothing between frames. Films should still not animate with `use
 the camera moves and disappears when the object leaves the picture. Labels drawn this way are HTML: they stay sharp
 and are never blurred or lit by the scene.
 
+## Orthographic views
+
+For diagrams, plans and isometric dioramas, where sizes should compare anywhere in the picture, give a pose a
+`viewHeight`: the picture is that many scene units tall at any distance, and `fovDegrees` is not used. This is the
+roadmap's "orthographic explanation" lens (L5).
+
+```tsx
+// An isometric view, 35.26° down from the south-east, 11.5 units tall.
+const move: CameraMove = {
+  kind: 'arc',
+  from: {position: [17.3, 14.1, 17.3], target: [0, 0, 0], fovDegrees: 30, viewHeight: 11.5},
+  degrees: -20,
+  toFrame: 180,
+};
+// The canvas must be made orthographic: <ThreeCanvas orthographic …> (the lab's <Stage orthographic>).
+<ShotCamera move={move} near={0.1} far={100} />
+```
+
+- **Moves:** pan, tilt, arc, truck, pedestal and crane work as usual. A dolly moves the camera, but an orthographic
+  picture does not change size with distance.
+- **Size changes:** use a path whose keys have different `viewHeight` values; it eases between them. A `zoom` is
+  refused, because there is no field of view to change.
+- **One kind per path:** a path cannot mix orthographic and perspective keys.
+- **The canvas must match:** `ShotCamera` stops the render when the move and the canvas camera are of different
+  kinds.
+- **Labels:** `projectToScreen` handles both kinds of view, so labels stay on their objects.
+- **Depth of field:** it needs a perspective camera, and the final pass refuses it here.
+
+The lab's `styles` composition (12–18 s) uses an orthographic view.
+
 ## Not in this version
 
 - Moves on a curve through keys (splines), a camera that follows a target whose path is not known in advance, and
@@ -180,7 +210,6 @@ and are never blurred or lit by the scene.
   no 3D scene to point it at yet. A custom scene type can use `ShotCamera` today.
 - Motion blur (roadmap L4). The roadmap asks for it only after a measured need, and none of the lab's beats needs it
   yet. Done properly, it means drawing several sub-frames per frame.
-- An orthographic camera for flat explanatory views (L5). Moves, labels and focus all assume a perspective camera;
-  adding a second projection touches each of them.
+- Depth of field in an orthographic view: the final pass refuses it.
 - Lens distortion, anamorphic squeeze and bokeh shapes.
 - Collision checks against the scene. Check the stills, as AGENTS.md asks.
