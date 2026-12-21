@@ -14,6 +14,8 @@ Make the narration first and transcribe it with word times. The picture follows 
 
 Write down the start and end of every sentence. That table is your shot list.
 
+When the narrator is a paid voice, the order can be turned around: fix the shot times from the script at the narrator's measured pace, build and approve the pictures and the music, and record the voice last, placing each line into its shot. [STAGES.md](STAGES.md) describes it, with the Apollo 8 film as the example.
+
 ## 3. Shot list
 
 For every sentence, finish this line: *"The viewer sees ___, which proves ___."*
@@ -30,6 +32,8 @@ Rules that came from real viewer notes:
 | The dream was only stars | Show the thing that is said: eleven stars, the sun, the moon |
 
 Change the shot every 2 to 6 seconds. Alternate near and far, still and moving, warm and cold.
+
+Before building, you can have an image model draw one reference frame per shot, from one style block, so composition, light and colour are decided early. Then check each frame against the facts: image models get history and physics wrong. See [Picture references](STAGES.md#picture-references).
 
 ## 4. Scenes
 
@@ -55,6 +59,12 @@ Building blocks to borrow:
 | Flight from space down to one street | `MapScene` in `films/apple-50/src/scenes.tsx` |
 | Year ruler, word-by-word subtitles | `Ruler` in `films/apple-50/src/index.tsx`, `src/subs.ts` |
 | Like and follow ending | `Outro` in `films/yusuf/src/p7.tsx` |
+| Moon surface, limb and sunrise, Earth with clouds, stars | `films/apollo8/src/space.tsx` |
+| Spacecraft with a working engine flame | `films/apollo8/src/craft.tsx` |
+| Rocket launch with tower, fire and steam | `films/apollo8/src/launch.tsx` |
+| Control room with consoles and a wall map | `films/apollo8/src/mocr.tsx` |
+| Night sea with reflections, parachutes, a far ship | `films/apollo8/src/sea.tsx` |
+| Subtitles rendered alone with alpha, laid over the film | `films/apollo8/subs-render.mjs`, `films/apollo8/README.md` |
 
 Things that make cheap 3D look good: one strong light and a weak second one, fog or haze, dust in the air, film grain, a slow camera that never stops, and silhouettes instead of faces.
 
@@ -83,6 +93,7 @@ Use it for what is hard in 3D: hands, water, animals, fire, real faces in crowds
 - Leave half a second of quiet before the biggest reveal.
 - One small effect per important moment: a door, a coin, wind.
 - `films/apple-50/music.py` shows how to write an original score in NumPy.
+- `films/apollo8/music.py` adds separate stems (score, a first-second hit, effects at fixed levels), hard stops without reverb tails, and effects that step down under each line of the real voice.
 
 ## 8. A talking host (optional)
 
