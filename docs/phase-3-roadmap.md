@@ -1,5 +1,9 @@
 # Phase 3 roadmap
 
+This is the engine's performance follow-up to Phase 2.1. The product roadmap, whose Phase 3 is cinematic
+capabilities, is [documentary-cinematic-roadmap.md](documentary-cinematic-roadmap.md); where it stands:
+[roadmap-status.md](roadmap-status.md).
+
 Proposals only: nothing here is implemented. Each item starts from something measured in Phase 2 or 2.1 and says
 what to measure before building it. Where the numbers come from: the JSON demo (13 s, 390 frames) on an
 Apple M1 with 8 GB, Node 24, unless noted ([phase-2.1 report](phase-2.1-implementation-report.md),

@@ -23,6 +23,8 @@
     "films/starter/src/**/*.ts",
     "films/starter/src/**/*.tsx",
     "films/declarative-demo/src/**/*.ts",
-    "films/declarative-demo/src/**/*.tsx"
+    "films/declarative-demo/src/**/*.tsx",
+    "films/cinematic-lab/src/**/*.ts",
+    "films/cinematic-lab/src/**/*.tsx"
   ]
 }

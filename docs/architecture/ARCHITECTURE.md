@@ -28,7 +28,7 @@ src/
   process/          running programs; every way they can fail becomes a message; tools.ts: FFmpeg/ffprobe overrides and checking an executable (format, CPU type); children.ts: stopping a browser that never started
   config/           the repository root, film folders, settings from the environment and .env; engine.ts: the render engine's settings with their precedence and source
   core/             ToolError, validation of untrusted values, canonical JSON and hashes; imports nothing
-shared/             browser-side helpers every film uses: the GSAP clock, loading, timing
+shared/             browser-side helpers every film uses: the GSAP clock, loading, timing; camera/ (moves, lenses)
   scenes/           the scene contract (pure, used by Node and the browser) and the built-in scene components
 films/              the films (starter, the two showcase films, and declarative-demo: a film declared in JSON)
 tools/              Python tools (meshes, textures, offline voice), independent of the Node code

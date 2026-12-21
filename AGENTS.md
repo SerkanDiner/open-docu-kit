@@ -14,7 +14,7 @@ Working order: sources → script → narration with word times → shot list (o
 - Do not commit stock clips, narration, model files or `.env`.
 - You cannot hear the result. Say so, and name the seconds the user should listen to.
 - For a final export, render with `--strict-assets` so placeholder photos are refused.
-- For 3D models, cameras, lighting and visual review in Three.js scenes, use the skill in `.claude/skills/threejs-cinematic-studio/` (start with its `SKILL.md`). It guides the look of a film; it does not change the engine.
+- For 3D models, cameras, lighting and visual review in Three.js scenes, use the skill in `.claude/skills/threejs-cinematic-studio/` (start with its `SKILL.md`). It guides the look of a film; it does not change the engine. For camera moves and lenses use `shared/camera/` ([docs/camera.md](docs/camera.md)) rather than easing a camera by hand.
 - A film can also be declared in JSON ([docs/project-manifest.md](docs/project-manifest.md)) and rendered with `pnpm project render FILE --profile draft`, then without `--profile` for the final. Check it first with `pnpm project validate` and `pnpm project plan`; only changed units are rendered again. Do not convert code-first films to JSON unless asked.
 
 ## Changing the tooling (`src/`, `scripts/`, `shared/`, `tests/`)
